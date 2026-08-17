@@ -1,0 +1,63 @@
+# ── Qt Build Artifacts ────────────────────────────────────────────
+build/
+build-*/
+build_*/
+*.pro.user
+CMakeLists.txt.user
+.qmake.stash
+moc_*.cpp
+moc_*.h
+qrc_*.cpp
+ui_*.h
+*.o
+*.a
+*.so
+*.so.*
+Makefile
+.moc/
+.obj/
+.rcc/
+.ui/
+
+# ── CMake ──────────────────────────────────────────────────────────
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+install_manifest.txt
+CTestTestfile.cmake
+_deps/
+
+# ── Arduino ────────────────────────────────────────────────────────
+*.elf
+*.hex
+*.bin
+*.map
+
+# ── SQLite Database files (dữ liệu runtime, không cần commit) ──────
+*.db
+*.db-shm
+*.db-wal
+
+# ── Logs & Temp ────────────────────────────────────────────────────
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# ── Deploy / SSH keys (QUAN TRỌNG: không push key lên GitHub!) ─────
+*.pem
+*.key
+id_rsa
+id_rsa.pub
+*.ppk
+
+# ── Python cache (Flask server) ────────────────────────────────────
+__pycache__/
+*.pyc
+*.pyo
+.env
+venv/
+.venv/
