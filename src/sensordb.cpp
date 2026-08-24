@@ -270,7 +270,11 @@ bool SensorDb::exportToCsv(const QString &csvPath) const
     }
 
     QTextStream out(&file);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
     out.setEncoding(QStringConverter::Utf8);
+#else
+    out.setCodec("UTF-8");
+#endif
 
     // Header
     out << "ID,Thời gian,Thiết bị,Nhịp tim (BPM),SpO2 (%)"

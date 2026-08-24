@@ -1,0 +1,254 @@
+<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+<head>
+<meta charset="utf-8">
+<title>Báo Cáo Kiểm Thử Unit Test Unity - ESP32</title>
+<!--[if gte mso 9]>
+<xml>
+ <w:WordDocument>
+  <w:View>Print</w:View>
+  <w:Zoom>100</w:Zoom>
+  <w:DoNotOptimizeForBrowser/>
+ </w:WordDocument>
+</xml>
+<![endif]-->
+<style>
+  body { font-family: "Calibri", "Segoe UI", Arial, sans-serif; font-size: 11pt; line-height: 1.5; color: #1E293B; }
+  h1 { font-size: 18pt; color: #1E40AF; text-align: center; margin-bottom: 4pt; }
+  h2 { font-size: 13pt; color: #1E293B; border-bottom: 1.5pt solid #CBD5E1; padding-bottom: 3pt; margin-top: 15pt; }
+  h3 { font-size: 11.5pt; color: #2563EB; margin-top: 10pt; }
+  .subtitle { text-align: center; font-size: 12pt; color: #475569; font-weight: bold; margin-bottom: 15pt; }
+  table { border-collapse: collapse; width: 100%; margin: 8pt 0 15pt 0; }
+  th, td { border: 1pt solid #CBD5E1; padding: 6pt 8pt; font-size: 10pt; text-align: left; }
+  th { background-color: #F1F5F9; color: #0F172A; font-weight: bold; }
+  .pass { background-color: #DCFCE7; color: #16A34A; font-weight: bold; text-align: center; }
+  .log { background-color: #0F172A; color: #F8FAFC; font-family: "Courier New", monospace; font-size: 9pt; padding: 8pt; border-radius: 4pt; }
+</style>
+</head>
+<body>
+
+<h1>BÁO CÁO KẾT QUẢ KIỂM THỬ UNIT TEST (UNITY)</h1>
+<div class="subtitle">DỰ ÁN: HỆ THỐNG GIÁM SÁT SỨC KHỎE & PHÁT HIỆN TÉ NGÃ (ESP32)</div>
+
+<h2>THÔNG TIN CHUNG</h2>
+<table>
+  <tr><th style="width:30%;">Thông tin</th><th>Chi tiết</th></tr>
+  <tr><td><b>Học phần / Môn học</b></td><td>Đồ án Hệ thống Nhúng & IoT</td></tr>
+  <tr><td><b>Công cụ kiểm thử</b></td><td>ThrowTheSwitch Unity Test Framework (C/C++)</td></tr>
+  <tr><td><b>Môi trường thực thi</b></td><td>GCC Host (Native Linux) & ESP32 Arduino Core</td></tr>
+  <tr><td><b>Ngày kiểm thử</b></td><td>19/08/2026</td></tr>
+  <tr><td><b>Kết quả tổng quan</b></td><td><span style="color:#16A34A; font-weight:bold;">15 / 15 Test Cases ĐẠT (Tỷ lệ 100% PASS)</span></td></tr>
+</table>
+
+<h2>1. TỔNG HỢP KẾT QUẢ THEO NHÓM CHỨC NĂNG</h2>
+<table>
+  <tr>
+    <th>Nhóm chức năng kiểm thử</th>
+    <th style="text-align:center;">Tổng số Test</th>
+    <th style="text-align:center;">Số ca PASS</th>
+    <th style="text-align:center;">Số ca FAIL</th>
+    <th style="text-align:center;">Tỷ lệ đạt</th>
+  </tr>
+  <tr>
+    <td><b>Nhóm 1: Cảm biến 1 (MPU6050 - Gia tốc & Té ngã)</b></td>
+    <td style="text-align:center;">5</td>
+    <td style="text-align:center; color:#16A34A; font-weight:bold;">5</td>
+    <td style="text-align:center;">0</td>
+    <td style="text-align:center; color:#16A34A; font-weight:bold;">100%</td>
+  </tr>
+  <tr>
+    <td><b>Nhóm 2: Cảm biến 2 (MAX30102 - Nhịp tim & SpO2)</b></td>
+    <td style="text-align:center;">6</td>
+    <td style="text-align:center; color:#16A34A; font-weight:bold;">6</td>
+    <td style="text-align:center;">0</td>
+    <td style="text-align:center; color:#16A34A; font-weight:bold;">100%</td>
+  </tr>
+  <tr>
+    <td><b>Nhóm 3: Kết nối BLE / WiFi & Gói tin JSON</b></td>
+    <td style="text-align:center;">4</td>
+    <td style="text-align:center; color:#16A34A; font-weight:bold;">4</td>
+    <td style="text-align:center;">0</td>
+    <td style="text-align:center; color:#16A34A; font-weight:bold;">100%</td>
+  </tr>
+  <tr style="background-color:#F8FAFC;">
+    <td><b>TỔNG CỘNG TOÀN BỘ DỰ ÁN</b></td>
+    <td style="text-align:center; font-weight:bold;">15</td>
+    <td style="text-align:center; color:#16A34A; font-weight:bold;">15</td>
+    <td style="text-align:center; font-weight:bold;">0</td>
+    <td style="text-align:center; color:#16A34A; font-weight:bold;">100%</td>
+  </tr>
+</table>
+
+<h2>2. CHI TIẾT CÁC TEST CASES VÀ KẾT QUẢ THỰC TẾ</h2>
+
+<h3>2.1. Nhóm 1: Cảm biến MPU6050 (Gia tốc kế & Phát hiện té ngã)</h3>
+<table>
+  <tr>
+    <th style="width:12%;">Mã Test</th>
+    <th style="width:28%;">Tên hàm Test Case</th>
+    <th style="width:28%;">Dữ liệu giả lập (Mock Input)</th>
+    <th style="width:22%;">Kết quả kỳ vọng</th>
+    <th style="width:10%;">Trạng thái</th>
+  </tr>
+  <tr>
+    <td><b>TC_MPU_01</b></td>
+    <td>test_mpu6050_total_acceleration_standing</td>
+    <td>ax=0.05g, ay=0.02g, az=0.99g</td>
+    <td>Tổng gia tốc ≈ 1.0g ± 0.05g</td>
+    <td class="pass">PASS</td>
+  </tr>
+  <tr>
+    <td><b>TC_MPU_02</b></td>
+    <td>test_mpu6050_total_acceleration_walking</td>
+    <td>ax=0.35g, ay=0.20g, az=1.10g</td>
+    <td>Tổng gia tốc < 1.5g (không ngã)</td>
+    <td class="pass">PASS</td>
+  </tr>
+  <tr>
+    <td><b>TC_MPU_03</b></td>
+    <td>test_mpu6050_fall_detection_on_hard_impact</td>
+    <td>ax=1.2g, ay=1.3g, az=1.4g (va đập)</td>
+    <td>Kích hoạt cảnh báo ngã (fall=true)</td>
+    <td class="pass">PASS</td>
+  </tr>
+  <tr>
+    <td><b>TC_MPU_04</b></td>
+    <td>test_mpu6050_fall_detection_on_free_fall</td>
+    <td>acc=0.24g (rơi tự do) + xoay góc</td>
+    <td>Kích hoạt cảnh báo ngã (fall=true)</td>
+    <td class="pass">PASS</td>
+  </tr>
+  <tr>
+    <td><b>TC_MPU_05</b></td>
+    <td>test_mpu6050_no_false_alarm_when_standing</td>
+    <td>Tư thế đứng yên (~1.0g tĩnh)</td>
+    <td>Không báo động giả (fall=false)</td>
+    <td class="pass">PASS</td>
+  </tr>
+</table>
+
+<h3>2.2. Nhóm 2: Cảm biến MAX30102 (Nhịp tim BPM & Nồng độ SpO2)</h3>
+<table>
+  <tr>
+    <th style="width:12%;">Mã Test</th>
+    <th style="width:28%;">Tên hàm Test Case</th>
+    <th style="width:28%;">Dữ liệu giả lập (Mock Input)</th>
+    <th style="width:22%;">Kết quả kỳ vọng</th>
+    <th style="width:10%;">Trạng thái</th>
+  </tr>
+  <tr>
+    <td><b>TC_MAX_01</b></td>
+    <td>test_max30102_detect_finger_present</td>
+    <td>IR = 70,000 (> 50,000)</td>
+    <td>Nhận diện có ngón tay (true)</td>
+    <td class="pass">PASS</td>
+  </tr>
+  <tr>
+    <td><b>TC_MAX_02</b></td>
+    <td>test_max30102_detect_finger_removed</td>
+    <td>IR = 1,500 (< 50,000)</td>
+    <td>Phát hiện rút ngón tay (false)</td>
+    <td class="pass">PASS</td>
+  </tr>
+  <tr>
+    <td><b>TC_MAX_03</b></td>
+    <td>test_max30102_normal_heart_rate_valid</td>
+    <td>BPM = 75.0 nhịp/phút</td>
+    <td>Hợp lệ trong dải [30, 220]</td>
+    <td class="pass">PASS</td>
+  </tr>
+  <tr>
+    <td><b>TC_MAX_04</b></td>
+    <td>test_max30102_high_heart_rate_valid_range</td>
+    <td>BPM = 145.0 nhịp/phút</td>
+    <td>Hợp lệ & phát hiện nhịp cao >100</td>
+    <td class="pass">PASS</td>
+  </tr>
+  <tr>
+    <td><b>TC_MAX_05</b></td>
+    <td>test_max30102_invalid_heart_rate_out_of_range</td>
+    <td>BPM = 0.0 hoặc 350.0</td>
+    <td>Lọc bỏ giá trị sai (false)</td>
+    <td class="pass">PASS</td>
+  </tr>
+  <tr>
+    <td><b>TC_MAX_06</b></td>
+    <td>test_max30102_spo2_calculation_formula</td>
+    <td>Tỷ lệ AC/DC: R = 0.35</td>
+    <td>SpO2 ≈ 104 - 17*0.35 = 98.05%</td>
+    <td class="pass">PASS</td>
+  </tr>
+</table>
+
+<h3>2.3. Nhóm 3: Kết nối BLE / WiFi & Đóng gói JSON Payload</h3>
+<table>
+  <tr>
+    <th style="width:12%;">Mã Test</th>
+    <th style="width:28%;">Tên hàm Test Case</th>
+    <th style="width:28%;">Dữ liệu giả lập (Mock Input)</th>
+    <th style="width:22%;">Kết quả kỳ vọng</th>
+    <th style="width:10%;">Trạng thái</th>
+  </tr>
+  <tr>
+    <td><b>TC_NET_01</b></td>
+    <td>test_ble_send_packet_when_connected</td>
+    <td>BLE.isConnected = true, JSON payload</td>
+    <td>Gửi thành công, tăng packetsSent</td>
+    <td class="pass">PASS</td>
+  </tr>
+  <tr>
+    <td><b>TC_NET_02</b></td>
+    <td>test_ble_send_packet_fails_when_disconnected</td>
+    <td>BLE.isConnected = false, JSON payload</td>
+    <td>Báo lỗi, tăng packetsFailed</td>
+    <td class="pass">PASS</td>
+  </tr>
+  <tr>
+    <td><b>TC_NET_03</b></td>
+    <td>test_json_payload_format_generation</td>
+    <td>id="esp32_01", bpm=78.5, spo2=98.2</td>
+    <td>JSON đúng cấu trúc thiết kế</td>
+    <td class="pass">PASS</td>
+  </tr>
+  <tr>
+    <td><b>TC_NET_04</b></td>
+    <td>test_wifi_signal_strength_check</td>
+    <td>RSSI1 = -60dBm, RSSI2 = -88dBm</td>
+    <td>Đánh giá đúng sóng Tốt / Yếu</td>
+    <td class="pass">PASS</td>
+  </tr>
+</table>
+
+<h2>3. NHẬT KÝ THỰC THI KIỂM THỬ (UNITY CONSOLE LOG)</h2>
+<pre style="background:#0F172A; color:#38BDF8; padding:10pt; font-family:Courier New, monospace; font-size:9.5pt; border-radius:4pt;">
+=========================================================
+     RUNNING UNITY UNIT TESTS FOR ESP32 HEALTH PROJECT    
+=========================================================
+
+--- [TEST GROUP 1]: Cảm biến 1 (MPU6050 - Gia tốc & Té ngã) ---
+test_sensor_unity.c:325:test_mpu6050_total_acceleration_standing:<span style="color:#4ADE80; font-weight:bold;">PASS</span>
+test_sensor_unity.c:326:test_mpu6050_total_acceleration_walking:<span style="color:#4ADE80; font-weight:bold;">PASS</span>
+test_sensor_unity.c:327:test_mpu6050_fall_detection_on_hard_impact:<span style="color:#4ADE80; font-weight:bold;">PASS</span>
+test_sensor_unity.c:328:test_mpu6050_fall_detection_on_free_fall:<span style="color:#4ADE80; font-weight:bold;">PASS</span>
+test_sensor_unity.c:329:test_mpu6050_no_false_alarm_when_standing:<span style="color:#4ADE80; font-weight:bold;">PASS</span>
+
+--- [TEST GROUP 2]: Cảm biến 2 (MAX30102 - Nhịp tim & SpO2) ---
+test_sensor_unity.c:333:test_max30102_detect_finger_present:<span style="color:#4ADE80; font-weight:bold;">PASS</span>
+test_sensor_unity.c:334:test_max30102_detect_finger_removed:<span style="color:#4ADE80; font-weight:bold;">PASS</span>
+test_sensor_unity.c:335:test_max30102_normal_heart_rate_valid:<span style="color:#4ADE80; font-weight:bold;">PASS</span>
+test_sensor_unity.c:336:test_max30102_high_heart_rate_valid_range:<span style="color:#4ADE80; font-weight:bold;">PASS</span>
+test_sensor_unity.c:337:test_max30102_invalid_heart_rate_out_of_range:<span style="color:#4ADE80; font-weight:bold;">PASS</span>
+test_sensor_unity.c:338:test_max30102_spo2_calculation_formula:<span style="color:#4ADE80; font-weight:bold;">PASS</span>
+
+--- [TEST GROUP 3]: Kết nối BLE / WiFi & Đóng gói JSON ---
+test_sensor_unity.c:342:test_ble_send_packet_when_connected:<span style="color:#4ADE80; font-weight:bold;">PASS</span>
+test_sensor_unity.c:343:test_ble_send_packet_fails_when_disconnected:<span style="color:#4ADE80; font-weight:bold;">PASS</span>
+test_sensor_unity.c:344:test_json_payload_format_generation:<span style="color:#4ADE80; font-weight:bold;">PASS</span>
+test_sensor_unity.c:345:test_wifi_signal_strength_check:<span style="color:#4ADE80; font-weight:bold;">PASS</span>
+
+-----------------------
+<span style="color:#4ADE80; font-weight:bold;">15 Tests 0 Failures 0 Ignored</span>
+<span style="color:#4ADE80; font-weight:bold;">OK</span>
+</pre>
+
+</body>
+</html>

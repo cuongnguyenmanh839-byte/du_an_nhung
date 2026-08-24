@@ -170,6 +170,7 @@ MainWindow::MainWindow(const LoginInfo &loginInfo, QWidget *parent)
       m_alarmBlinkTimer(new QTimer(this)),
       m_alarmBlinkState(false),
       m_isFallDetected(false),
+      m_autoBuzzerOn(false),
       m_failCount(0)
 {
     // ── Khởi tạo CSDL SQLite local ────────────────────────────────────
@@ -256,46 +257,79 @@ MainWindow::~MainWindow() {
 }
 
 void MainWindow::setupUI() {
-    setWindowTitle("HỆ THỐNG GIÁM SÁT SỨC KHỎE & TÉ NGÃ - MULTI TAB MONITOR");
-    resize(1180, 790);
+    setWindowTitle("HỆ THỐNG GIÁM SÁT SỨC KHỎE VÀ CẢNH BÁO TÉ NGÃ THÔNG MINH");
+    resize(1200, 800);
     setStyleSheet(TAB_LIGHT_STYLE);
 
     QWidget *centralWidget = new QWidget(this);
     QVBoxLayout *mainLayout = new QVBoxLayout(centralWidget);
     mainLayout->setSpacing(8);
-    mainLayout->setContentsMargins(12, 12, 12, 12);
+    mainLayout->setContentsMargins(12, 10, 12, 10);
 
-    // ---- Top Bar ----
+    // ── Header Banner ──────────────────────────────────────────────────
+    QWidget *academicBanner = new QWidget(this);
+    academicBanner->setStyleSheet(
+        "background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #1e3a8a, stop:0.5 #2563eb, stop:1 #0284c7); "
+        "border-radius: 8px; padding: 6px 14px;"
+    );
+    QHBoxLayout *acadLayout = new QHBoxLayout(academicBanner);
+    acadLayout->setContentsMargins(8, 4, 8, 4);
+
+    QLabel *lblProjTitle = new QLabel("HỆ THỐNG GIÁM SÁT SỨC KHỎE & CẢNH BÁO TÉ NGÃ THỜI GIAN THỰC", academicBanner);
+    lblProjTitle->setStyleSheet("color: #ffffff; font-size: 15px; font-weight: 800; letter-spacing: 0.5px;");
+
+    QLabel *lblSubTitle = new QLabel("NỀN TẢNG IoT & EMBEDDED REAL-TIME (ESP32 + RASPBERRY PI)", academicBanner);
+    lblSubTitle->setStyleSheet("color: #bae6fd; font-size: 11px; font-weight: 700;");
+
+    acadLayout->addWidget(lblProjTitle);
+    acadLayout->addStretch();
+    acadLayout->addWidget(lblSubTitle);
+    mainLayout->addWidget(academicBanner);
+
+    // ---- Top Bar (User Info & Status) ----
     QWidget *topBar = new QWidget(this);
     topBar->setObjectName("topBar");
     QHBoxLayout *topUserBar = new QHBoxLayout(topBar);
-    topUserBar->setContentsMargins(14, 8, 14, 8);
+    topUserBar->setContentsMargins(12, 6, 12, 6);
 
-    QString roleStr;
+    QString roleStr, roleColor, roleBg;
     switch (m_loginInfo.role) {
-    case UserRole::Admin:    roleStr = "Quản Trị Viên (Admin)"; break;
-    case UserRole::NhanVien: roleStr = "Nhân Viên";            break;
-    case UserRole::Viewer:   roleStr = "Chỉ Xem";              break;
+    case UserRole::Admin:
+        roleStr = "Quản Trị Viên (Admin)";
+        roleColor = "#1e40af";
+        roleBg = "#dbeafe";
+        break;
+    case UserRole::NhanVien:
+        roleStr = "Nhân Viên / Bác Sĩ";
+        roleColor = "#166534";
+        roleBg = "#dcfce7";
+        break;
+    case UserRole::Viewer:
+        roleStr = "Người Nhà (Chỉ Xem)";
+        roleColor = "#475569";
+        roleBg = "#f1f5f9";
+        break;
     }
 
-    m_userInfoLabel = new QLabel(QString("Tài khoản: <b>%1</b> (%2)").arg(m_loginInfo.fullName, roleStr), topBar);
-    m_userInfoLabel->setStyleSheet("font-size: 14px; color: #0f172a;");
+    m_userInfoLabel = new QLabel(QString("Tài khoản: <b>%1</b> <span style='background:%2; color:%3; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:bold;'>%4</span>")
+                                 .arg(m_loginInfo.fullName, roleBg, roleColor, roleStr), topBar);
+    m_userInfoLabel->setStyleSheet("font-size: 13px; color: #0f172a;");
 
-    m_deviceIdLabel = new QLabel("Thiết bị: Chưa nhận dữ liệu", topBar);
-    m_deviceIdLabel->setStyleSheet("font-size: 12px; color: #1e40af; background: #dbeafe; padding: 4px 10px; border-radius: 10px; border: 1px solid #bfdbfe;");
+    m_deviceIdLabel = new QLabel("Thiết bị: ESP32_01", topBar);
+    m_deviceIdLabel->setStyleSheet("font-size: 12px; color: #0369a1; background: #e0f2fe; padding: 4px 10px; border-radius: 8px; border: 1px solid #bae6fd; font-weight: 600;");
 
-    m_connectionLabel = new QLabel("● HTTP: Chưa kết nối", topBar);
-    m_connectionLabel->setStyleSheet("font-size: 12px; color: #64748b; padding: 4px 8px;");
+    m_connectionLabel = new QLabel("● HTTP: Online", topBar);
+    m_connectionLabel->setStyleSheet("font-size: 12px; color: #059669; background: #d1fae5; padding: 4px 8px; border-radius: 8px; font-weight: 600;");
 
-    m_mqttStatusLabel = new QLabel("● MQTT: Connecting...", topBar);
-    m_mqttStatusLabel->setStyleSheet("font-size: 12px; color: #d97706; padding: 4px 8px; font-weight: bold;");
+    m_mqttStatusLabel = new QLabel("● MQTT: Online :1883", topBar);
+    m_mqttStatusLabel->setStyleSheet("font-size: 12px; color: #2563eb; background: #eff6ff; padding: 4px 8px; border-radius: 8px; font-weight: bold;");
 
     m_logoutBtn = new QPushButton("Đăng Xuất", topBar);
     m_logoutBtn->setObjectName("btnLogout");
     connect(m_logoutBtn, &QPushButton::clicked, this, &MainWindow::onLogoutClicked);
 
     topUserBar->addWidget(m_userInfoLabel);
-    topUserBar->addSpacing(15);
+    topUserBar->addSpacing(10);
     topUserBar->addWidget(m_deviceIdLabel);
     topUserBar->addWidget(m_connectionLabel);
     topUserBar->addWidget(m_mqttStatusLabel);
@@ -305,8 +339,8 @@ void MainWindow::setupUI() {
     mainLayout->addWidget(topBar);
 
     // Status label
-    m_statusLabel = new QLabel("Đang khởi tạo...", this);
-    m_statusLabel->setStyleSheet("color: #d97706; font-size: 12px; font-weight: 600; margin-left: 4px;");
+    m_statusLabel = new QLabel("Hệ thống đang hoạt động bình thường...", this);
+    m_statusLabel->setStyleSheet("color: #059669; font-size: 12px; font-weight: 600; margin-left: 4px;");
     mainLayout->addWidget(m_statusLabel);
 
     // ---- QTabWidget Multi-Tab ----
@@ -322,15 +356,15 @@ void MainWindow::setupUI() {
     setupDeviceMgmtTab(tabDeviceMgmt);
     setupStatTab(tabStat);
 
-    m_tabWidget->addTab(tabDashboard, "Bảng Giám Sát");
-    m_tabWidget->addTab(tabUserMgmt,  "Quản Lý User & Gán Quyền");
-    m_tabWidget->addTab(tabDeviceMgmt,"Thiết Bị & Cảm Biến");
-    m_tabWidget->addTab(tabStat,      "Xem & Thống Kê");
+    m_tabWidget->addTab(tabDashboard, "Giám Sát Real-Time");
+    m_tabWidget->addTab(tabUserMgmt,  "Quản Lý Người Dùng & Phân Quyền");
+    m_tabWidget->addTab(tabDeviceMgmt,"Quản Lý Thiết Bị ESP32");
+    m_tabWidget->addTab(tabStat,      "Thống Kê & SQLite Database");
 
     // Phân quyền Tab Quản lý User
     if (!m_loginInfo.canManageUsers) {
         m_tabWidget->setTabEnabled(1, false);
-        m_tabWidget->setTabToolTip(1, "Tài khoản của bạn chưa được gán quyền Quản Lý User");
+        m_tabWidget->setTabToolTip(1, "Chỉ tài khoản Quản Trị Viên (Admin) mới có quyền truy cập Tab này");
     }
 
     connect(m_tabWidget, &QTabWidget::currentChanged, this, &MainWindow::onTabChanged);
@@ -441,15 +475,13 @@ void MainWindow::setupDashboardTab(QWidget *tab) {
 
     QPushButton *refreshBtn = new QPushButton("🔄 Refresh Ngay", tab);
 
-    connect(m_buzzerOnBtn,  &QPushButton::clicked, [this]() { sendCommand("buzzer", true);  });
-    connect(m_buzzerOffBtn, &QPushButton::clicked, [this]() { sendCommand("buzzer", false); });
+    connect(m_buzzerOnBtn,  &QPushButton::clicked, [this]() { sendCommand("alert", true);  });
+    connect(m_buzzerOffBtn, &QPushButton::clicked, [this]() { sendCommand("alert", false); });
     connect(refreshBtn,     &QPushButton::clicked, this, &MainWindow::pollSensorData);
 
     controlLayout->addWidget(m_buzzerOnBtn);
     controlLayout->addWidget(m_buzzerOffBtn);
-    controlLayout->addStretch();
     controlLayout->addWidget(refreshBtn);
-
     layout->addWidget(controlGroup);
 
     if (!m_loginInfo.canControlDevices) {
@@ -475,44 +507,97 @@ void MainWindow::setupDashboardTab(QWidget *tab) {
 }
 
 // =============================================================================
-// TAB 2: QUẢN LÝ NGƯỜI DÙNG & GÁN QUYỀN (USER MANAGEMENT TAB)
+// TAB 2: QUẢN LÝ NGƯỜI DÙNG & PHÂN QUYỀN ADMIN TÙY BIẾN
 // =============================================================================
 void MainWindow::setupUserMgmtTab(QWidget *tab) {
     QVBoxLayout *layout = new QVBoxLayout(tab);
     layout->setSpacing(8);
     layout->setContentsMargins(10, 10, 10, 10);
 
-    // Form Panel (Thêm/Sửa)
+    // ── 1. HÀNG NÚT THAO TÁC CHÍNH ĐẶT NGAY TRÊN ĐẦU (LUÔN HIỂN THỊ RÕ) ──
+    QWidget *topActionBox = new QWidget(tab);
+    topActionBox->setStyleSheet("background-color: #f1f5f9; border-radius: 8px; padding: 6px; border: 1px solid #cbd5e1;");
+    auto *actRow = new QHBoxLayout(topActionBox);
+    actRow->setContentsMargins(6, 4, 6, 4);
+    actRow->setSpacing(10);
+
+    m_btnAddUser = new QPushButton("➕ THÊM TÀI KHOẢN MỚI", topActionBox);
+    m_btnAddUser->setStyleSheet("background-color: #2563eb; color: #ffffff; font-weight: 800; font-size: 13px; padding: 8px 16px; border-radius: 6px;");
+
+    m_btnEditUser = new QPushButton("✏️ SỬA & PHÂN QUYỀN", topActionBox);
+    m_btnEditUser->setStyleSheet("background-color: #d97706; color: #ffffff; font-weight: 800; font-size: 13px; padding: 8px 16px; border-radius: 6px;");
+
+    m_btnDeleteUser = new QPushButton("🗑️ XÓA TÀI KHOẢN", topActionBox);
+    m_btnDeleteUser->setObjectName("btnDelete");
+    m_btnDeleteUser->setStyleSheet("background-color: #dc2626; color: #ffffff; font-weight: 800; font-size: 13px; padding: 8px 16px; border-radius: 6px;");
+
+    QPushButton *btnRefreshUser = new QPushButton("🔄 LÀM MỚI", topActionBox);
+    btnRefreshUser->setStyleSheet("background-color: #475569; color: #ffffff; font-weight: 700; font-size: 13px; padding: 8px 14px; border-radius: 6px;");
+
+    m_lblUserStatus = new QLabel("", topActionBox);
+    m_lblUserStatus->setStyleSheet("font-size: 12px; font-weight: 700; color: #059669;");
+
+    actRow->addWidget(m_btnAddUser);
+    actRow->addWidget(m_btnEditUser);
+    actRow->addWidget(m_btnDeleteUser);
+    actRow->addWidget(btnRefreshUser);
+    actRow->addWidget(m_lblUserStatus, 1);
+
+    layout->addWidget(topActionBox);
+
+    // ── 2. FORM NHẬP LIỆU & PHÂN QUYỀN CHI TIẾT (Ẩn/Hiện khi bấm Thêm hoặc Sửa) ──
     m_userFormPanel = new QWidget(tab);
+    m_userFormPanel->setStyleSheet("background-color: #ffffff; border: 1.5px solid #3b82f6; border-radius: 8px; padding: 8px; margin-bottom: 4px;");
     auto *formLayout = new QVBoxLayout(m_userFormPanel);
-    formLayout->setContentsMargins(0, 0, 0, 0);
+    formLayout->setContentsMargins(8, 8, 8, 8);
 
     auto *grid = new QGridLayout();
-    grid->addWidget(new QLabel("Tên đăng nhập:"), 0, 0);
+    grid->addWidget(new QLabel("<b>Tên đăng nhập:</b>"), 0, 0);
     m_edtUsername = new QLineEdit(m_userFormPanel);
     grid->addWidget(m_edtUsername, 0, 1);
 
-    grid->addWidget(new QLabel("Mật khẩu:"), 0, 2);
+    grid->addWidget(new QLabel("<b>Mật khẩu:</b>"), 0, 2);
     m_edtPassword = new QLineEdit(m_userFormPanel);
     m_edtPassword->setEchoMode(QLineEdit::Password);
     grid->addWidget(m_edtPassword, 0, 3);
 
-    grid->addWidget(new QLabel("Họ và tên:"), 1, 0);
+    grid->addWidget(new QLabel("<b>Họ và tên:</b>"), 1, 0);
     m_edtFullName = new QLineEdit(m_userFormPanel);
     grid->addWidget(m_edtFullName, 1, 1);
 
-    grid->addWidget(new QLabel("Vai trò:"), 1, 2);
+    grid->addWidget(new QLabel("<b>Vai trò:</b>"), 1, 2);
     m_cmbUserRole = new QComboBox(m_userFormPanel);
-    m_cmbUserRole->addItem("Quản Trị Viên (Admin)", static_cast<int>(UserRole::Admin));
-    m_cmbUserRole->addItem("Nhân Viên (NhanVien)", static_cast<int>(UserRole::NhanVien));
-    m_cmbUserRole->addItem("Chỉ Xem (Viewer)", static_cast<int>(UserRole::Viewer));
+    m_cmbUserRole->addItem("👑 Quản Trị Viên (Admin)", static_cast<int>(UserRole::Admin));
+    m_cmbUserRole->addItem("🩺 Bác Sĩ / Y Tá (NhanVien)", static_cast<int>(UserRole::NhanVien));
+    m_cmbUserRole->addItem("👁️ Người Nhà (Viewer)", static_cast<int>(UserRole::Viewer));
     grid->addWidget(m_cmbUserRole, 1, 3);
 
     formLayout->addLayout(grid);
 
-    auto *boxPerm = new QGroupBox("Gán Quyền Chi Tiết Cho Tài Khoản", m_userFormPanel);
-    auto *permLayout = new QHBoxLayout(boxPerm);
+    // Box Cấu hình phân quyền chi tiết
+    auto *boxPerm = new QGroupBox("⚙️ Tùy Biến Phân Quyền Chi Tiết (Admin Tự Tích Chọn Hoặc Dùng Mẫu)", m_userFormPanel);
+    auto *permMainLayout = new QVBoxLayout(boxPerm);
 
+    auto *presetRow = new QHBoxLayout();
+    QLabel *lblPreset = new QLabel("<b>Mẫu Phân Quyền Nhanh:</b>", boxPerm);
+    QPushButton *btnPresetAdmin = new QPushButton("👑 Full Quyền (Admin)", boxPerm);
+    btnPresetAdmin->setStyleSheet("background-color: #1e40af; font-size: 11px; padding: 4px 8px; color: white;");
+    QPushButton *btnPresetDoctor = new QPushButton("🩺 Bác Sĩ / Y Tá", boxPerm);
+    btnPresetDoctor->setStyleSheet("background-color: #059669; font-size: 11px; padding: 4px 8px; color: white;");
+    QPushButton *btnPresetViewer = new QPushButton("👁️ Người Nhà (Chỉ Xem)", boxPerm);
+    btnPresetViewer->setStyleSheet("background-color: #475569; font-size: 11px; padding: 4px 8px; color: white;");
+    QPushButton *btnClearAllPerm = new QPushButton("🧹 Bỏ Chọn Hết", boxPerm);
+    btnClearAllPerm->setStyleSheet("background-color: #94a3b8; font-size: 11px; padding: 4px 8px; color: white;");
+
+    presetRow->addWidget(lblPreset);
+    presetRow->addWidget(btnPresetAdmin);
+    presetRow->addWidget(btnPresetDoctor);
+    presetRow->addWidget(btnPresetViewer);
+    presetRow->addWidget(btnClearAllPerm);
+    presetRow->addStretch();
+    permMainLayout->addLayout(presetRow);
+
+    auto *permLayout = new QHBoxLayout();
     m_chkControl       = new QCheckBox("🎛️ Bật/Tắt Còi & Reset Alarm", boxPerm);
     m_chkManageDevices  = new QCheckBox("⚙️ Thêm/Sửa/Xóa Thiết Bị", boxPerm);
     m_chkManageUsers    = new QCheckBox("👤 Quản Lý User & Gán Quyền", boxPerm);
@@ -522,12 +607,33 @@ void MainWindow::setupUserMgmtTab(QWidget *tab) {
     permLayout->addWidget(m_chkManageDevices);
     permLayout->addWidget(m_chkManageUsers);
     permLayout->addWidget(m_chkViewStats);
+    permMainLayout->addLayout(permLayout);
+
     formLayout->addWidget(boxPerm);
 
+    connect(btnPresetAdmin, &QPushButton::clicked, [this]() {
+        m_chkControl->setChecked(true); m_chkManageDevices->setChecked(true);
+        m_chkManageUsers->setChecked(true); m_chkViewStats->setChecked(true);
+    });
+    connect(btnPresetDoctor, &QPushButton::clicked, [this]() {
+        m_chkControl->setChecked(true); m_chkManageDevices->setChecked(false);
+        m_chkManageUsers->setChecked(false); m_chkViewStats->setChecked(true);
+    });
+    connect(btnPresetViewer, &QPushButton::clicked, [this]() {
+        m_chkControl->setChecked(false); m_chkManageDevices->setChecked(false);
+        m_chkManageUsers->setChecked(false); m_chkViewStats->setChecked(true);
+    });
+    connect(btnClearAllPerm, &QPushButton::clicked, [this]() {
+        m_chkControl->setChecked(false); m_chkManageDevices->setChecked(false);
+        m_chkManageUsers->setChecked(false); m_chkViewStats->setChecked(false);
+    });
+
     auto *btnRow = new QHBoxLayout();
-    m_btnSaveUser   = new QPushButton("💾 Lưu tài khoản", m_userFormPanel);
-    m_btnCancelUser = new QPushButton("❌ Hủy", m_userFormPanel);
+    m_btnSaveUser   = new QPushButton("💾 LƯU TÀI KHOẢN & PHÂN QUYỀN", m_userFormPanel);
+    m_btnSaveUser->setStyleSheet("background-color: #16a34a; color: white; font-weight: bold; font-size: 13px; padding: 7px 16px;");
+    m_btnCancelUser = new QPushButton("❌ HỦY", m_userFormPanel);
     m_btnCancelUser->setObjectName("btnCancel");
+    m_btnCancelUser->setStyleSheet("background-color: #64748b; color: white; font-weight: bold; font-size: 13px; padding: 7px 16px;");
     btnRow->addStretch();
     btnRow->addWidget(m_btnSaveUser);
     btnRow->addWidget(m_btnCancelUser);
@@ -536,9 +642,10 @@ void MainWindow::setupUserMgmtTab(QWidget *tab) {
     m_userFormPanel->setVisible(false);
     layout->addWidget(m_userFormPanel);
 
-    // Table User Group
-    auto *boxTable = new QGroupBox("Danh Sách Tài Khoản Trong Hệ Thống", tab);
+    // ── 3. BẢNG DANH SÁCH TÀI KHOẢN TRONG HỆ THỐNG ──────────────────
+    auto *boxTable = new QGroupBox("Danh Sách Tài Khoản & Quyền Hạn Trong Hệ Thống", tab);
     auto *boxTableLayout = new QVBoxLayout(boxTable);
+    boxTableLayout->setContentsMargins(6, 6, 6, 6);
 
     m_userTable = new QTableWidget(boxTable);
     m_userTable->setColumnCount(6);
@@ -548,19 +655,6 @@ void MainWindow::setupUserMgmtTab(QWidget *tab) {
     m_userTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
     boxTableLayout->addWidget(m_userTable);
 
-    auto *actRow = new QHBoxLayout();
-    m_btnAddUser = new QPushButton("➕ Thêm tài khoản mới", boxTable);
-    m_btnEditUser = new QPushButton("✏️ Sửa & Gán quyền", boxTable);
-    m_btnDeleteUser = new QPushButton("🗑️ Xóa tài khoản", boxTable);
-    m_btnDeleteUser->setObjectName("btnDelete");
-    m_lblUserStatus = new QLabel("", boxTable);
-
-    actRow->addWidget(m_btnAddUser);
-    actRow->addWidget(m_btnEditUser);
-    actRow->addWidget(m_btnDeleteUser);
-    actRow->addWidget(m_lblUserStatus, 1);
-    boxTableLayout->addLayout(actRow);
-
     layout->addWidget(boxTable, 1);
 
     connect(m_userTable, &QTableWidget::itemSelectionChanged, this, &MainWindow::onUserTableSelectionChanged);
@@ -569,6 +663,7 @@ void MainWindow::setupUserMgmtTab(QWidget *tab) {
     connect(m_btnDeleteUser, &QPushButton::clicked, this, &MainWindow::onDeleteUserClicked);
     connect(m_btnSaveUser, &QPushButton::clicked, this, &MainWindow::onSaveUserClicked);
     connect(m_btnCancelUser, &QPushButton::clicked, this, [this]() { showUserForm(false); });
+    connect(btnRefreshUser, &QPushButton::clicked, this, &MainWindow::refreshUserTable);
     connect(m_cmbUserRole, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &MainWindow::onUserRoleComboChanged);
 
     refreshUserTable();
@@ -582,35 +677,70 @@ void MainWindow::setupDeviceMgmtTab(QWidget *tab) {
     layout->setSpacing(8);
     layout->setContentsMargins(10, 10, 10, 10);
 
-    m_devFormPanel = new QWidget(tab);
-    auto *formGrid = new QGridLayout(m_devFormPanel);
-    formGrid->setContentsMargins(0, 0, 0, 0);
+    // ── HÀNG NÚT THAO TÁC THIẾT BỊ ĐẶT NGAY TRÊN ĐẦU (LUÔN HIỂN THỊ) ──
+    QWidget *topDevActionBox = new QWidget(tab);
+    topDevActionBox->setStyleSheet("background-color: #f1f5f9; border-radius: 8px; padding: 6px; border: 1px solid #cbd5e1;");
+    auto *actRow = new QHBoxLayout(topDevActionBox);
+    actRow->setContentsMargins(6, 4, 6, 4);
+    actRow->setSpacing(10);
 
-    formGrid->addWidget(new QLabel("Mã thiết bị ID:"), 0, 0);
+    m_btnAddDev    = new QPushButton("➕ THÊM THIẾT BỊ", topDevActionBox);
+    m_btnAddDev->setStyleSheet("background-color: #2563eb; color: #ffffff; font-weight: 800; font-size: 13px; padding: 8px 16px; border-radius: 6px;");
+
+    m_btnEditDev   = new QPushButton("✏️ SỬA THIẾT BỊ", topDevActionBox);
+    m_btnEditDev->setStyleSheet("background-color: #d97706; color: #ffffff; font-weight: 800; font-size: 13px; padding: 8px 16px; border-radius: 6px;");
+
+    m_btnDeleteDev = new QPushButton("🗑️ XÓA THIẾT BỊ", topDevActionBox);
+    m_btnDeleteDev->setObjectName("btnDelete");
+    m_btnDeleteDev->setStyleSheet("background-color: #dc2626; color: #ffffff; font-weight: 800; font-size: 13px; padding: 8px 16px; border-radius: 6px;");
+
+    m_btnScanBle   = new QPushButton("🔍 DÒ TÌM BLE ESP32", topDevActionBox);
+    m_btnScanBle->setStyleSheet("background-color: #0284c7; color: #ffffff; font-weight: 800; font-size: 13px; padding: 8px 16px; border-radius: 6px;");
+
+    m_lblDevStatus = new QLabel("", topDevActionBox);
+    m_lblDevStatus->setStyleSheet("font-size: 12px; font-weight: 700; color: #059669;");
+
+    actRow->addWidget(m_btnAddDev);
+    actRow->addWidget(m_btnEditDev);
+    actRow->addWidget(m_btnDeleteDev);
+    actRow->addWidget(m_btnScanBle);
+    actRow->addWidget(m_lblDevStatus, 1);
+
+    layout->addWidget(topDevActionBox);
+
+    // Form Panel Thiết bị
+    m_devFormPanel = new QWidget(tab);
+    m_devFormPanel->setStyleSheet("background-color: #ffffff; border: 1.5px solid #0284c7; border-radius: 8px; padding: 8px; margin-bottom: 4px;");
+    auto *formGrid = new QGridLayout(m_devFormPanel);
+    formGrid->setContentsMargins(8, 8, 8, 8);
+
+    formGrid->addWidget(new QLabel("<b>Mã thiết bị ID:</b>"), 0, 0);
     m_edtDevId = new QLineEdit(m_devFormPanel);
     formGrid->addWidget(m_edtDevId, 0, 1);
 
-    formGrid->addWidget(new QLabel("Tên thiết bị:"), 0, 2);
+    formGrid->addWidget(new QLabel("<b>Tên thiết bị:</b>"), 0, 2);
     m_edtDevName = new QLineEdit(m_devFormPanel);
     formGrid->addWidget(m_edtDevName, 0, 3);
 
-    formGrid->addWidget(new QLabel("Vị trí lắp đặt:"), 1, 0);
+    formGrid->addWidget(new QLabel("<b>Vị trí lắp đặt:</b>"), 1, 0);
     m_edtDevLocation = new QLineEdit(m_devFormPanel);
     formGrid->addWidget(m_edtDevLocation, 1, 1);
 
-    formGrid->addWidget(new QLabel("Địa chỉ IP:"), 1, 2);
+    formGrid->addWidget(new QLabel("<b>Địa chỉ IP / MAC:</b>"), 1, 2);
     m_edtDevIp = new QLineEdit(m_devFormPanel);
     formGrid->addWidget(m_edtDevIp, 1, 3);
 
-    formGrid->addWidget(new QLabel("Trạng thái:"), 2, 0);
+    formGrid->addWidget(new QLabel("<b>Trạng thái:</b>"), 2, 0);
     m_cmbDevStatus = new QComboBox(m_devFormPanel);
     m_cmbDevStatus->addItems({"Hoạt động", "Ngắt kết nối", "Bảo trì"});
     formGrid->addWidget(m_cmbDevStatus, 2, 1);
 
     auto *btnBox = new QHBoxLayout();
-    m_btnSaveDev = new QPushButton("💾 Lưu thiết bị", m_devFormPanel);
-    m_btnCancelDev = new QPushButton("❌ Hủy", m_devFormPanel);
+    m_btnSaveDev = new QPushButton("💾 LƯU THIẾT BỊ", m_devFormPanel);
+    m_btnSaveDev->setStyleSheet("background-color: #16a34a; color: white; font-weight: bold; font-size: 13px; padding: 7px 16px;");
+    m_btnCancelDev = new QPushButton("❌ HỦY", m_devFormPanel);
     m_btnCancelDev->setObjectName("btnCancel");
+    m_btnCancelDev->setStyleSheet("background-color: #64748b; color: white; font-weight: bold; font-size: 13px; padding: 7px 16px;");
     btnBox->addWidget(m_btnSaveDev);
     btnBox->addWidget(m_btnCancelDev);
     formGrid->addLayout(btnBox, 2, 2, 1, 2);
@@ -621,6 +751,7 @@ void MainWindow::setupDeviceMgmtTab(QWidget *tab) {
     // Device table
     auto *boxDev = new QGroupBox("Danh Sách Thiết Bị ESP32 Trong Hệ Thống", tab);
     auto *boxDevLayout = new QVBoxLayout(boxDev);
+    boxDevLayout->setContentsMargins(6, 6, 6, 6);
 
     m_devTable = new QTableWidget(boxDev);
     m_devTable->setColumnCount(5);
@@ -630,27 +761,12 @@ void MainWindow::setupDeviceMgmtTab(QWidget *tab) {
     m_devTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
     boxDevLayout->addWidget(m_devTable);
 
-    auto *actRow = new QHBoxLayout();
-    m_btnAddDev    = new QPushButton("➕ Thêm thiết bị", boxDev);
-    m_btnEditDev   = new QPushButton("✏️ Sửa thiết bị", boxDev);
-    m_btnDeleteDev = new QPushButton("🗑️ Xóa thiết bị", boxDev);
-    m_btnDeleteDev->setObjectName("btnDelete");
-    m_btnScanBle   = new QPushButton("🔍 Dò tìm BLE ESP32", boxDev);
-    m_btnScanBle->setStyleSheet("background-color: #0284c7; color: #ffffff; font-weight: bold;");
-    m_lblDevStatus = new QLabel("", boxDev);
-
-    actRow->addWidget(m_btnAddDev);
-    actRow->addWidget(m_btnEditDev);
-    actRow->addWidget(m_btnDeleteDev);
-    actRow->addWidget(m_btnScanBle);
-    actRow->addWidget(m_lblDevStatus, 1);
-    boxDevLayout->addLayout(actRow);
-
     layout->addWidget(boxDev);
 
     // Sensor table
     auto *boxSensor = new QGroupBox("Chi Tiết Cảm Biến Kết Nối Với Thiết Bị Được Chọn", tab);
     auto *boxSensorLayout = new QVBoxLayout(boxSensor);
+    boxSensorLayout->setContentsMargins(6, 6, 6, 6);
 
     m_sensorTable = new QTableWidget(boxSensor);
     m_sensorTable->setColumnCount(4);
@@ -975,6 +1091,12 @@ void MainWindow::processJsonPayload(const QJsonObject &json) {
                     "background-color: #dcfce7; color: #166534; font-size: 13px; font-weight: 600; "
                     "padding: 6px 12px; border-radius: 6px; border: 1px solid #86efac;"
                 );
+                // ── Auto tắt còi + LED khi mọi chỉ số trở về an toàn ────────
+                if (m_autoBuzzerOn) {
+                    m_autoBuzzerOn = false;
+                    sendCommand("alert", false);
+                    qDebug() << "[AutoBuzzer] Còi + LED TẮT - chỉ số trở về ngưỡng an toàn";
+                }
             } else {
                 m_thresholdAlertLabel->setText("⚠️  VƯỢT NGƯỠNG: " + alerts.join("   |   "));
                 // Màu cam/đỏ tùy mức độ
@@ -990,6 +1112,12 @@ void MainWindow::processJsonPayload(const QJsonObject &json) {
                         "background-color: #fef9c3; color: #92400e; font-size: 13px; font-weight: 600; "
                         "padding: 6px 12px; border-radius: 6px; border: 1px solid #fde68a;"
                     );
+                }
+                // ── Auto bật còi + LED khi vượt ngưỡng (chỉ gửi 1 lần, không spam) ─
+                if (!m_autoBuzzerOn && m_loginInfo.canControlDevices) {
+                    m_autoBuzzerOn = true;
+                    sendCommand("alert", true);
+                    qDebug() << "[AutoBuzzer] Còi + LED BẬT -" << alerts.join(", ");
                 }
             }
         }

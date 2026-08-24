@@ -1,0 +1,49 @@
+{
+  "description": "Bộ dữ liệu giả lập (Mock Test Vectors) cho Cảm biến 2: MAX30102 (Nhịp tim & SpO2)",
+  "thresholds": {
+    "finger_ir_threshold": 50000,
+    "valid_bpm_min": 30.0,
+    "valid_bpm_max": 220.0,
+    "spo2_formula": "SpO2 = 104 - 17 * R"
+  },
+  "test_cases": [
+    {
+      "test_id": "TC_MAX_01",
+      "scenario": "Đặt ngón tay vào cảm biến quang học",
+      "mock_input": { "red": 65000, "ir": 70000 },
+      "expected_finger_detected": true
+    },
+    {
+      "test_id": "TC_MAX_02",
+      "scenario": "Rút ngón tay ra khỏi cảm biến",
+      "mock_input": { "red": 1200, "ir": 1500 },
+      "expected_finger_detected": false
+    },
+    {
+      "test_id": "TC_MAX_03",
+      "scenario": "Nhịp tim người bình thường khi nghỉ ngơi",
+      "mock_input": { "bpm": 75.0, "red": 65000, "ir": 70000 },
+      "expected_valid": true,
+      "expected_bpm": 75.0
+    },
+    {
+      "test_id": "TC_MAX_04",
+      "scenario": "Nhịp tim cao sau vận động / tập thể thao",
+      "mock_input": { "bpm": 145.0, "red": 68000, "ir": 72000 },
+      "expected_valid": true,
+      "expected_high_rate": true
+    },
+    {
+      "test_id": "TC_MAX_05",
+      "scenario": "Giá trị nhiễu hoặc không có người",
+      "mock_input_samples": [ { "bpm": 0.0 }, { "bpm": 350.0 } ],
+      "expected_valid": false
+    },
+    {
+      "test_id": "TC_MAX_06",
+      "scenario": "Tính toán nồng độ oxy máu SpO2 bình thường",
+      "mock_input": { "red_ac": 140.0, "red_dc": 20000.0, "ir_ac": 400.0, "ir_dc": 20000.0, "r_ratio": 0.35 },
+      "expected_spo2_percentage": 98.05
+    }
+  ]
+}

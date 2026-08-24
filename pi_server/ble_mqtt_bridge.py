@@ -31,15 +31,16 @@ from bleak import BleakClient, BleakScanner
 from bleak.exc import BleakError
 
 # ======================== CẤU HÌNH ========================
-# BLE — ESP32
-BLE_DEVICE_NAME    = "ESP32_HealthMonitor"   # Tên BLE device (trong esp32_client.ino)
+# BLE — ESP32 (Hỗ trợ kết nối THẲNG qua địa chỉ MAC trực tiếp)
+ESP32_MAC          = "28:05:A5:2E:1E:1A"     # MAC cố định của ESP32 để bắt thẳng <1 giây
+BLE_DEVICE_NAME    = "ESP32_HealthMonitor"   # Tên BLE device dự phòng
 SERVICE_UUID       = "4fafc201-1fb5-459e-8fcc-c5c9c331914b"
 CHAR_SENSOR_UUID   = "beb5483e-36e1-4688-b7f5-ea07361b26a8"  # Notify
 CHAR_COMMAND_UUID  = "cba1d466-344c-4be3-ab3f-189f80dd7518"  # Write
 CHAR_STATUS_UUID   = "d45d7e89-1234-5678-abcd-ef1234567890"  # Read+Notify
 
-BLE_SCAN_TIMEOUT   = 10.0   # Giây tìm kiếm BLE
-BLE_RECONNECT_DELAY = 5.0   # Giây chờ trước khi reconnect
+BLE_SCAN_TIMEOUT   = 6.0    # Giây tìm kiếm BLE nếu scan
+BLE_RECONNECT_DELAY = 3.0   # Giây chờ trước khi reconnect
 
 # MQTT — Mosquitto trên Pi
 MQTT_BROKER        = "localhost"
@@ -144,7 +145,10 @@ def mqtt_publish_status(status: str, device_id: str = "esp32_01"):
 
 def setup_mqtt() -> mqtt.Client:
     """Khởi tạo và kết nối MQTT client."""
-    client = mqtt.Client(client_id=MQTT_CLIENT_ID, protocol=mqtt.MQTTv311)
+    try:
+        client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION1, client_id=MQTT_CLIENT_ID, protocol=mqtt.MQTTv311)
+    except (AttributeError, TypeError):
+        client = mqtt.Client(client_id=MQTT_CLIENT_ID, protocol=mqtt.MQTTv311)
     client.on_connect    = on_mqtt_connect
     client.on_disconnect = on_mqtt_disconnect
     client.on_message    = on_mqtt_message
@@ -223,86 +227,101 @@ async def _ble_write_command(payload_str: str):
 # BLE Scan & Connect
 # =============================================================================
 
-async def scan_for_esp32() -> Optional[str]:
-    """Scan BLE và trả về địa chỉ MAC của ESP32 nếu tìm thấy."""
-    log.info(f"[BLE] Đang scan BLE, tìm '{BLE_DEVICE_NAME}' (timeout={BLE_SCAN_TIMEOUT}s)...")
-    try:
-        devices = await BleakScanner.discover(timeout=BLE_SCAN_TIMEOUT)
-        for device in devices:
-            log.debug(f"[BLE]   Tìm thấy: {device.name} [{device.address}]")
-            if device.name and BLE_DEVICE_NAME in device.name:
-                log.info(f"[BLE] ✅ Tìm thấy ESP32: {device.name} [{device.address}]")
-                return device.address
-        log.warning(f"[BLE] Không tìm thấy '{BLE_DEVICE_NAME}'. Thử lại...")
-        return None
-    except BleakError as e:
-        log.error(f"[BLE] Lỗi scan: {e}")
-        return None
-
-
-async def connect_and_run(address: str):
-    """
-    Kết nối BLE tới ESP32, subscribe Notify, giữ kết nối đến khi mất.
-    Trả về khi mất kết nối hoặc running=False.
-    """
-    global ble_client, ble_connected
-
-    log.info(f"[BLE] Đang kết nối {address}...")
-    async with BleakClient(address, timeout=15.0) as client:
-        ble_client    = client
-        ble_connected = True
-        log.info(f"[BLE] ✅ Kết nối BLE thành công! MTU={client.mtu_size}")
-
-        # Publish trạng thái online lên MQTT
-        mqtt_publish_status("online")
-
-        # Subscribe Notify cho SENSOR_DATA
-        await client.start_notify(CHAR_SENSOR_UUID, on_sensor_notify)
-        log.info(f"[BLE] Subscribe Notify: SENSOR_DATA ({CHAR_SENSOR_UUID})")
-
-        # Subscribe Notify cho STATUS (nếu có)
-        try:
-            await client.start_notify(CHAR_STATUS_UUID, on_status_notify)
-            log.info(f"[BLE] Subscribe Notify: STATUS ({CHAR_STATUS_UUID})")
-        except Exception:
-            log.warning("[BLE] STATUS characteristic không hỗ trợ Notify, bỏ qua.")
-
-        # Giữ kết nối: chạy vòng lặp cho đến khi mất BLE hoặc Ctrl+C
-        while running and client.is_connected:
-            await asyncio.sleep(1.0)
-
-        # Dọn dẹp khi thoát
-        try:
-            await client.stop_notify(CHAR_SENSOR_UUID)
-        except Exception:
-            pass
-
-    ble_client    = None
-    ble_connected = False
-    log.warning("[BLE] Mất kết nối BLE.")
-    mqtt_publish_status("offline")
-
-
 async def ble_main_loop():
     """
-    Vòng lặp chính: scan → connect → giữ kết nối → reconnect khi mất.
+    Vòng lặp chính: Dùng persistent BleakScanner để kết nối và nhận Notify ổn định 100%.
     """
+    global ble_client, ble_connected, _loop
+    _loop = asyncio.get_running_loop()
+
     while running:
-        address = await scan_for_esp32()
-        if address is None:
-            await asyncio.sleep(BLE_RECONNECT_DELAY)
-            continue
-
+        scanner = BleakScanner()
         try:
-            await connect_and_run(address)
-        except BleakError as e:
-            log.error(f"[BLE] Lỗi kết nối BLE: {e}")
-        except Exception as e:
-            log.error(f"[BLE] Lỗi không xác định: {e}")
+            log.info(f"[BLE] Đang quét tìm ESP32 ({BLE_DEVICE_NAME} / {ESP32_MAC})...")
+            await scanner.start()
 
-        if running:
-            log.info(f"[BLE] Sẽ reconnect sau {BLE_RECONNECT_DELAY}s...")
-            await asyncio.sleep(BLE_RECONNECT_DELAY)
+            # Chờ tìm thấy ESP32 trong discovered_devices
+            target_device = None
+            for _ in range(25):  # Quét tối đa 5 giây
+                if not running:
+                    break
+                await asyncio.sleep(0.2)
+                for d in scanner.discovered_devices:
+                    if (ESP32_MAC and d.address.upper() == ESP32_MAC.upper()) or \
+                       (BLE_DEVICE_NAME.lower() in (d.name or "").lower()) or \
+                       ("esp32" in (d.name or "").lower()):
+                        target_device = d
+                        break
+                if target_device:
+                    break
+
+            if target_device is None:
+                await scanner.stop()
+                log.warning(f"[BLE] Chưa thấy ESP32 phát sóng. Sẽ thử lại sau {BLE_RECONNECT_DELAY}s...")
+                await asyncio.sleep(BLE_RECONNECT_DELAY)
+                continue
+
+            log.info(f"[BLE] ✅ Tìm thấy: {target_device.name or 'ESP32'} [{target_device.address}]. Đang mở kết nối...")
+
+            # KẾT NỐI KHI SCANNER ĐANG HOẠT ĐỘNG (để BlueZ D-Bus node không bị purge)
+            async with BleakClient(target_device, timeout=15.0) as client:
+                ble_client    = client
+                ble_connected = True
+                log.info(f"[BLE] ✅ Kết nối BLE thành công! MTU={client.mtu_size}")
+
+                # Publish trạng thái online lên MQTT
+                mqtt_publish_status("online")
+
+                # Subscribe Notify cho SENSOR_DATA
+                await client.start_notify(CHAR_SENSOR_UUID, on_sensor_notify)
+                log.info(f"[BLE] ✅ Subscribe Notify thành công: SENSOR_DATA ({CHAR_SENSOR_UUID})")
+
+                # Dừng scanner sau khi kết nối và subscribe hoàn tất ổn định
+                await asyncio.sleep(1.0)
+                try:
+                    await scanner.stop()
+                except Exception:
+                    pass
+
+                # Subscribe Notify cho STATUS (nếu có)
+                try:
+                    await client.start_notify(CHAR_STATUS_UUID, on_status_notify)
+                except Exception:
+                    pass
+
+                # Vòng lặp giữ kết nối
+                while running and client.is_connected:
+                    await asyncio.sleep(0.5)
+
+                try:
+                    await client.stop_notify(CHAR_SENSOR_UUID)
+                except Exception:
+                    pass
+
+            ble_client    = None
+            ble_connected = False
+            log.warning("[BLE] Mất kết nối BLE.")
+            mqtt_publish_status("offline")
+
+        except BleakError as e:
+            ble_client    = None
+            ble_connected = False
+            log.error(f"[BLE] Lỗi BLE: {e}")
+            try:
+                await scanner.stop()
+            except Exception:
+                pass
+            await asyncio.sleep(2.0)
+
+        except Exception as e:
+            ble_client    = None
+            ble_connected = False
+            log.error(f"[BLE] Lỗi không xác định: {e}")
+            try:
+                await scanner.stop()
+            except Exception:
+                pass
+            await asyncio.sleep(2.0)
 
 
 # =============================================================================
@@ -340,29 +359,14 @@ def main():
     signal.signal(signal.SIGINT,  handle_exit)
     signal.signal(signal.SIGTERM, handle_exit)
 
-    # Kết nối MQTT trước (blocking đến khi thành công)
+    # 1. Kết nối MQTT (MQTT I/O tự động chạy trên thread nền của loop_start)
     mqtt_client = setup_mqtt()
 
-    # Khởi động asyncio loop cho BLE trên thread riêng
-    _loop = asyncio.new_event_loop()
-    ble_thread = threading.Thread(
-        target=run_asyncio_loop,
-        args=(_loop,),
-        daemon=True,
-        name="BLE-Thread"
-    )
-    ble_thread.start()
-    log.info("[Bridge] BLE thread đã khởi động.")
-
-    # Main thread giữ chương trình chạy
+    # 2. Chạy BLE Asyncio trực tiếp trên Main Thread (đảm bảo BlueZ DBus nhận signal mượt mà)
     try:
-        while running:
-            time.sleep(1)
-    except KeyboardInterrupt:
+        asyncio.run(ble_main_loop())
+    except (KeyboardInterrupt, SystemExit):
         handle_exit(None, None)
-
-    ble_thread.join(timeout=5)
-    log.info("[Bridge] Đã dừng.")
 
 
 if __name__ == "__main__":

@@ -27,11 +27,13 @@ install_manifest.txt
 CTestTestfile.cmake
 _deps/
 
-# ── Arduino ────────────────────────────────────────────────────────
+# ── Arduino & Test Binaries ─────────────────────────────────────────
 *.elf
 *.hex
 *.bin
 *.map
+*_bin
+run_tests_bin
 
 # ── SQLite Database files (dữ liệu runtime, không cần commit) ──────
 *.db

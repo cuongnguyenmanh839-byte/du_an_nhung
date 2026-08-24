@@ -148,6 +148,7 @@ private:
     QTimer *m_alarmBlinkTimer;
     bool m_alarmBlinkState;
     bool m_isFallDetected;
+    bool m_autoBuzzerOn;   // true khi còi đang bật tự động do vượt ngưỡng
     int m_failCount;
 
     // ---- TAB 2: User Management Elements ----

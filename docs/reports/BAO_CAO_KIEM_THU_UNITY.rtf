@@ -1,0 +1,539 @@
+{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 Courier;}}
+{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+\widowctrl\hyphauto
+
+{\pard \ql \f0 \sa180 \li0 \fi0 \b \fs36 B\u193?O C\u193?O K\u7870?T QU\u7842? KI\u7874?M TH\u7916? T\u205?CH H\u7906?P (UNIT TEST REPORT)\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \b \fs32 D\u7920? \u193?N: H\u7878? TH\u7888?NG GI\u193?M S\u193?T S\u7912?C KH\u7886?E & PH\u193?T HI\u7878?N T\u201? NG\u195? (ESP32)\par}
+{\pard \qc \f0 \sa180 \li0 \fi0 \emdash\emdash\emdash\emdash\emdash\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b H\u7885?c ph\u7847?n / M\u244?n h\u7885?c:} \u272?\u7891? \u225?n H\u7879? th\u7889?ng Nh\u250?ng & IoT\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b C\u244?ng c\u7909? ki\u7875?m th\u7917?:} Unity Test Framework (C/C++ Embedded)\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b M\u244?i tr\u432?\u7901?ng th\u7921?c thi:} GCC Linux (Host Native) & ESP32 Arduino Core\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b Th\u7901?i gian th\u7921?c hi\u7879?n:} 19/08/2026\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b T\u236?nh tr\u7841?ng ki\u7875?m th\u7917?:} {\b 15 / 15 Test Cases \u272?\u7840?T (100% PASS)}\sa180\par}
+{\pard \qc \f0 \sa180 \li0 \fi0 \emdash\emdash\emdash\emdash\emdash\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \b \fs32 1. M\u7908?C TI\u202?U V\u192? PH\u7840?M VI KI\u7874?M TH\u7916?\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 B\u225?o c\u225?o n\u224?y tr\u236?nh b\u224?y chi ti\u7871?t vi\u7879?c x\u226?y d\u7921?ng c\u225?c ca ki\u7875?m th\u7917? (Test Cases) s\u7917? d\u7909?ng {\b Unity Test Framework} cho firmware thi\u7871?t b\u7883? \u273?eo ESP32, s\u7917? d\u7909?ng k\u7929? thu\u7853?t {\b D\u7919? li\u7879?u gi\u7843? l\u7853?p (Mock Data / Fake Vectors)} nh\u7857?m ki\u7875?m th\u7917? \u273?\u7897?c l\u7853?p logic x\u7917? l\u253? tr\u432?\u7899?c khi n\u7841?p th\u7921?c t\u7871? v\u224?o ph\u7847?n c\u7913?ng:\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 1.\tx360\tab {\b C\u7843?m bi\u7871?n 1 (MPU6050):} Ki\u7875?m tra t\u237?nh to\u225?n t\u7893?ng gia t\u7889?c, \u273?\u7897? l\u7899?n v\u7853?n t\u7889?c g\u243?c v\u224? thu\u7853?t to\u225?n ph\u225?t hi\u7879?n ng\u227? (va ch\u7841?m m\u7841?nh \u8196?\u8805?\u8196?1.5{\i g}, r\u417?i t\u7921? do \u8196?\u8804?\u8196?0.7{\i g}, ch\u7889?ng b\u225?o \u273?\u7897?ng gi\u7843? khi \u273?\u7913?ng y\u234?n).\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 2.\tx360\tab {\b C\u7843?m bi\u7871?n 2 (MAX30102):} Ki\u7875?m tra nh\u7853?n di\u7879?n ng\u243?n tay (IR threshold), ki\u7875?m tra t\u237?nh h\u7907?p l\u7879? c\u7911?a d\u7843?i nh\u7883?p tim (30 \u8211- 220 BPM) v\u224? thu\u7853?t to\u225?n \u432?\u7899?c t\u237?nh {\i S}{\i p}{\i O}{\sub 2} (104\u8197?\u8722?\u8197?17\u8197?\u215?\u8197?{\i R}).\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 3.\tx360\tab {\b K\u7871?t n\u7889?i & Truy\u7873?n th\u244?ng (BLE / WiFi / JSON):} Ki\u7875?m tra c\u417? ch\u7871? g\u7917?i nh\u7853?n b\u7843?n tin BLE khi c\u243? k\u7871?t n\u7889?i v\u224? khi m\u7845?t k\u7871?t n\u7889?i, ki\u7875?m tra t\u237?nh \u273?\u250?ng \u273?\u7855?n c\u7845?u tr\u250?c JSON payload v\u224? \u273?\u225?nh gi\u225? c\u432?\u7901?ng \u273?\u7897? s\u243?ng WiFi RSSI.\sa180\par}
+{\pard \qc \f0 \sa180 \li0 \fi0 \emdash\emdash\emdash\emdash\emdash\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \b \fs32 2. T\u7892?NG H\u7906?P K\u7870?T QU\u7842? KI\u7874?M TH\u7916?\par}
+{
+\trowd \trgaph120
+\clbrdrb\brdrs\cellx1440\clbrdrb\brdrs\cellx3240\clbrdrb\brdrs\cellx5040\clbrdrb\brdrs\cellx6840\clbrdrb\brdrs\cellx8640
+\trkeep\intbl
+{
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 Nh\u243?m ch\u7913?c n\u259?ng ki\u7875?m th\u7917?\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 T\u7893?ng s\u7889? Test Case\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 S\u7889? ca \u272?\u7840?T (PASS)\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 S\u7889? ca L\u7894?I (FAIL)\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 T\u7927? l\u7879? th\u224?nh c\u244?ng\par}
+\cell}
+}
+\intbl\row}
+{
+\trowd \trgaph120
+\cellx1440\cellx3240\cellx5040\cellx6840\cellx8640
+\trkeep\intbl
+{
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\b Nh\u243?m 1: C\u7843?m bi\u7871?n MPU6050}\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 5\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 5\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 0\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 100%\par}
+\cell}
+}
+\intbl\row}
+{
+\trowd \trgaph120
+\cellx1440\cellx3240\cellx5040\cellx6840\cellx8640
+\trkeep\intbl
+{
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\b Nh\u243?m 2: C\u7843?m bi\u7871?n MAX30102}\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 6\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 6\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 0\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 100%\par}
+\cell}
+}
+\intbl\row}
+{
+\trowd \trgaph120
+\cellx1440\cellx3240\cellx5040\cellx6840\cellx8640
+\trkeep\intbl
+{
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\b Nh\u243?m 3: K\u7871?t n\u7889?i BLE / WiFi / JSON}\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 4\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 4\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 0\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 100%\par}
+\cell}
+}
+\intbl\row}
+{
+\trowd \trgaph120
+\cellx1440\cellx3240\cellx5040\cellx6840\cellx8640
+\trkeep\intbl
+{
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\b T\u7892?NG C\u7896?NG}\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 {\b 15}\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 {\b 15}\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 {\b 0}\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 {\b 100%}\par}
+\cell}
+}
+\intbl\row}
+{\pard \ql \f0 \sa180 \li0 \fi0 \par}
+{\pard \qc \f0 \sa180 \li0 \fi0 \emdash\emdash\emdash\emdash\emdash\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \b \fs32 3. DANH S\u193?CH CHI TI\u7870?T C\u193?C TEST CASES\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \b \fs28 3.1. Nh\u243?m 1: Ki\u7875?m th\u7917? C\u7843?m bi\u7871?n 1 \u8212- MPU6050 (Gia t\u7889?c k\u7871? & T\u233? ng\u227?)\par}
+{
+\trowd \trgaph120
+\clbrdrb\brdrs\cellx1191\clbrdrb\brdrs\cellx2382\clbrdrb\brdrs\cellx3573\clbrdrb\brdrs\cellx4764\clbrdrb\brdrs\cellx5955\clbrdrb\brdrs\cellx7146\clbrdrb\brdrs\cellx8635
+\trkeep\intbl
+{
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 Test ID\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 T\u234?n h\u224?m Test Case\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 M\u7909?c ti\u234?u ki\u7875?m th\u7917?\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 D\u7919? li\u7879?u gi\u7843? l\u7853?p (Mock Input)\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 K\u7871?t qu\u7843? k\u7923? v\u7885?ng\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 K\u7871?t qu\u7843? th\u7921?c t\u7871?\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 Tr\u7841?ng th\u225?i\par}
+\cell}
+}
+\intbl\row}
+{
+\trowd \trgaph120
+\cellx1191\cellx2382\cellx3573\cellx4764\cellx5955\cellx7146\cellx8635
+\trkeep\intbl
+{
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\b TC_MPU_01}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\f1 test_mpu6050_total_acceleration_standing}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 \u272?o gia t\u7889?c t\u297?nh khi \u273?\u7913?ng y\u234?n\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\i a}{\sub {\i x}}\u8196?=\u8196?0.05{\i g},\u8198?{\i a}{\sub {\i y}}\u8196?=\u8196?0.02{\i g},\u8198?{\i a}{\sub {\i z}}\u8196?=\u8196?0.99{\i g}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 T\u7893?ng {\i a}\u8196?\u8776?\u8196?1.0{\i g}\u8197?\u177?\u8197?0.05{\i g}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\i a}\u8196?=\u8196?0.991{\i g} (x\u7845?p x\u7881? 1g)\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 {\b PASS}\par}
+\cell}
+}
+\intbl\row}
+{
+\trowd \trgaph120
+\cellx1191\cellx2382\cellx3573\cellx4764\cellx5955\cellx7146\cellx8635
+\trkeep\intbl
+{
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\b TC_MPU_02}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\f1 test_mpu6050_total_acceleration_walking}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 Ki\u7875?m tra v\u7853?n \u273?\u7897?ng b\u236?nh th\u432?\u7901?ng kh\u244?ng v\u432?\u7907?t ng\u432?\u7905?ng ng\u227?\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\i a}{\sub {\i x}}\u8196?=\u8196?0.35{\i g},\u8198?{\i a}{\sub {\i y}}\u8196?=\u8196?0.20{\i g},\u8198?{\i a}{\sub {\i z}}\u8196?=\u8196?1.10{\i g}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 T\u7893?ng {\i a}\u8196?<\u8196?1.5{\i g}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\i a}\u8196?=\u8196?1.17{\i g}\u8196?<\u8196?1.5{\i g}\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 {\b PASS}\par}
+\cell}
+}
+\intbl\row}
+{
+\trowd \trgaph120
+\cellx1191\cellx2382\cellx3573\cellx4764\cellx5955\cellx7146\cellx8635
+\trkeep\intbl
+{
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\b TC_MPU_03}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\f1 test_mpu6050_fall_detection_on_hard_impact}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 Ph\u225?t hi\u7879?n va \u273?\u7853?p m\u7841?nh khi ng\u227?\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\i a}{\sub {\i x}}\u8196?=\u8196?1.2{\i g},\u8198?{\i a}{\sub {\i y}}\u8196?=\u8196?1.3{\i g},\u8198?{\i a}{\sub {\i z}}\u8196?=\u8196?1.4{\i g}({\i g}{\sub {\i x}}\u8196?=\u8196?2.1,\u8198?{\i g}{\sub {\i y}}\u8196?=\u8196?1.8,\u8198?{\i g}{\sub {\i z}}\u8196?=\u8196?2.5)\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\f1 detect_fall_event() == true}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 C\u7843?nh b\u225?o t\u233? ng\u227? k\u237?ch ho\u7841?t\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 {\b PASS}\par}
+\cell}
+}
+\intbl\row}
+{
+\trowd \trgaph120
+\cellx1191\cellx2382\cellx3573\cellx4764\cellx5955\cellx7146\cellx8635
+\trkeep\intbl
+{
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\b TC_MPU_04}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\f1 test_mpu6050_fall_detection_on_free_fall}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 Ph\u225?t hi\u7879?n r\u417?i t\u7921? do k\u7871?t h\u7907?p xoay ng\u432?\u7901?i m\u7845?t th\u259?ng b\u7857?ng\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\i a}{\sub {\i x}}\u8196?=\u8196?0.1{\i g},\u8198?{\i a}{\sub {\i y}}\u8196?=\u8196?0.1{\i g},\u8198?{\i a}{\sub {\i z}}\u8196?=\u8196?0.2{\i g}{\i \u969?}{\sub {\i g}{\i y}{\i r}{\i o}}\u8196?=\u8196?3.11 rad/s\u8196?\u8805?\u8196?1.5\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\f1 detect_fall_event() == true}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 C\u7843?nh b\u225?o t\u233? ng\u227? k\u237?ch ho\u7841?t\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 {\b PASS}\par}
+\cell}
+}
+\intbl\row}
+{
+\trowd \trgaph120
+\cellx1191\cellx2382\cellx3573\cellx4764\cellx5955\cellx7146\cellx8635
+\trkeep\intbl
+{
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\b TC_MPU_05}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\f1 test_mpu6050_no_false_alarm_when_standing}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 Ch\u7889?ng c\u7843?nh b\u225?o gi\u7843? khi ng\u432?\u7901?i d\u249?ng sinh ho\u7841?t t\u297?nh\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 D\u7919? li\u7879?u t\u432? th\u7871? \u273?\u7913?ng y\u234?n (~1.0g, gyro t\u297?nh)\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\f1 detect_fall_event() == false}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 Kh\u244?ng c\u243? c\u7843?nh b\u225?o gi\u7843?\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 {\b PASS}\par}
+\cell}
+}
+\intbl\row}
+{\pard \ql \f0 \sa180 \li0 \fi0 \par}
+{\pard \qc \f0 \sa180 \li0 \fi0 \emdash\emdash\emdash\emdash\emdash\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \b \fs28 3.2. Nh\u243?m 2: Ki\u7875?m th\u7917? C\u7843?m bi\u7871?n 2 \u8212- MAX30102 (Nh\u7883?p tim & SpO2)\par}
+{
+\trowd \trgaph120
+\clbrdrb\brdrs\cellx1191\clbrdrb\brdrs\cellx2382\clbrdrb\brdrs\cellx3573\clbrdrb\brdrs\cellx4764\clbrdrb\brdrs\cellx5955\clbrdrb\brdrs\cellx7146\clbrdrb\brdrs\cellx8635
+\trkeep\intbl
+{
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 Test ID\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 T\u234?n h\u224?m Test Case\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 M\u7909?c ti\u234?u ki\u7875?m th\u7917?\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 D\u7919? li\u7879?u gi\u7843? l\u7853?p (Mock Input)\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 K\u7871?t qu\u7843? k\u7923? v\u7885?ng\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 K\u7871?t qu\u7843? th\u7921?c t\u7871?\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 Tr\u7841?ng th\u225?i\par}
+\cell}
+}
+\intbl\row}
+{
+\trowd \trgaph120
+\cellx1191\cellx2382\cellx3573\cellx4764\cellx5955\cellx7146\cellx8635
+\trkeep\intbl
+{
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\b TC_MAX_01}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\f1 test_max30102_detect_finger_present}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 Nh\u7853?n di\u7879?n c\u243? ng\u243?n tay \u273?\u7863?t l\u234?n c\u7843?m bi\u7871?n quang h\u7885?c\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\i I}{\i R}\u8196?=\u8196?70,\u8198?000 (v\u432?\u7907?t ng\u432?\u7905?ng 50,000)\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\f1 validate_max30102_finger() == true}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 X\u225?c nh\u7853?n c\u243? ng\u243?n tay\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 {\b PASS}\par}
+\cell}
+}
+\intbl\row}
+{
+\trowd \trgaph120
+\cellx1191\cellx2382\cellx3573\cellx4764\cellx5955\cellx7146\cellx8635
+\trkeep\intbl
+{
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\b TC_MAX_02}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\f1 test_max30102_detect_finger_removed}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 Nh\u7853?n di\u7879?n r\u250?t ng\u243?n tay ra kh\u7887?i c\u7843?m bi\u7871?n\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\i I}{\i R}\u8196?=\u8196?1,\u8198?500 (< 50,000)\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\f1 validate_max30102_finger() == false}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 X\u225?c nh\u7853?n kh\u244?ng c\u243? ng\u243?n tay\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 {\b PASS}\par}
+\cell}
+}
+\intbl\row}
+{
+\trowd \trgaph120
+\cellx1191\cellx2382\cellx3573\cellx4764\cellx5955\cellx7146\cellx8635
+\trkeep\intbl
+{
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\b TC_MAX_03}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\f1 test_max30102_normal_heart_rate_valid}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 Ki\u7875?m tra nh\u7883?p tim ng\u432?\u7901?i \u7903? tr\u7841?ng th\u225?i b\u236?nh th\u432?\u7901?ng\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 BPM\u8196?=\u8196?75.0\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 N\u7857?m trong d\u7843?i h\u7907?p l\u7879? [30,\u8198?220]\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 H\u7907?p l\u7879?, \u273?\u7897? l\u7879?ch \u8196?\u8804?\u8196?1.0 BPM\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 {\b PASS}\par}
+\cell}
+}
+\intbl\row}
+{
+\trowd \trgaph120
+\cellx1191\cellx2382\cellx3573\cellx4764\cellx5955\cellx7146\cellx8635
+\trkeep\intbl
+{
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\b TC_MAX_04}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\f1 test_max30102_high_heart_rate_valid_range}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 Ki\u7875?m tra nh\u7883?p tim cao sau v\u7853?n \u273?\u7897?ng\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 BPM\u8196?=\u8196?145.0\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 H\u7907?p l\u7879? v\u224? ph\u225?t hi\u7879?n BPM\u8196?>\u8196?100\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 Nh\u7853?n di\u7879?n nh\u7883?p tim nhanh\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 {\b PASS}\par}
+\cell}
+}
+\intbl\row}
+{
+\trowd \trgaph120
+\cellx1191\cellx2382\cellx3573\cellx4764\cellx5955\cellx7146\cellx8635
+\trkeep\intbl
+{
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\b TC_MAX_05}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\f1 test_max30102_invalid_heart_rate_out_of_range}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 L\u7885?c b\u7887? gi\u225? tr\u7883? nh\u7883?p tim b\u7845?t th\u432?\u7901?ng / nhi\u7877?u\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 BPM\u8196?=\u8196?0.0 v\u224? BPM\u8196?=\u8196?350.0\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\f1 is_heart_rate_valid() == false}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 L\u7885?c b\u7887? ch\u237?nh x\u225?c gi\u225? tr\u7883? sai\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 {\b PASS}\par}
+\cell}
+}
+\intbl\row}
+{
+\trowd \trgaph120
+\cellx1191\cellx2382\cellx3573\cellx4764\cellx5955\cellx7146\cellx8635
+\trkeep\intbl
+{
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\b TC_MAX_06}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\f1 test_max30102_spo2_calculation_formula}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 Ki\u7875?m tra c\u244?ng th\u7913?c \u432?\u7899?c t\u237?nh {\i S}{\i p}{\i O}{\sub 2} (104\u8197?\u8722?\u8197?17\u8197?\u215?\u8197?{\i R})\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 T\u7927? l\u7879? {\i R}\u8196?=\u8196?0.35 (t\u432?\u417?ng \u7913?ng SpO{\sub 2}\u8196?\u8776?\u8196?98%)\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 SpO{\sub 2}\u8196?\u8776?\u8196?98.0%\u8197?\u177?\u8197?1.0%\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 T\u237?nh to\u225?n 98.05% ch\u237?nh x\u225?c\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 {\b PASS}\par}
+\cell}
+}
+\intbl\row}
+{\pard \ql \f0 \sa180 \li0 \fi0 \par}
+{\pard \qc \f0 \sa180 \li0 \fi0 \emdash\emdash\emdash\emdash\emdash\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \b \fs28 3.3. Nh\u243?m 3: Ki\u7875?m th\u7917? K\u7871?t n\u7889?i BLE / WiFi & \u272?\u243?ng g\u243?i d\u7919? li\u7879?u JSON\par}
+{
+\trowd \trgaph120
+\clbrdrb\brdrs\cellx1191\clbrdrb\brdrs\cellx2382\clbrdrb\brdrs\cellx3573\clbrdrb\brdrs\cellx4764\clbrdrb\brdrs\cellx5955\clbrdrb\brdrs\cellx7146\clbrdrb\brdrs\cellx8635
+\trkeep\intbl
+{
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 Test ID\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 T\u234?n h\u224?m Test Case\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 M\u7909?c ti\u234?u ki\u7875?m th\u7917?\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 D\u7919? li\u7879?u gi\u7843? l\u7853?p (Mock Input)\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 K\u7871?t qu\u7843? k\u7923? v\u7885?ng\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 K\u7871?t qu\u7843? th\u7921?c t\u7871?\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 Tr\u7841?ng th\u225?i\par}
+\cell}
+}
+\intbl\row}
+{
+\trowd \trgaph120
+\cellx1191\cellx2382\cellx3573\cellx4764\cellx5955\cellx7146\cellx8635
+\trkeep\intbl
+{
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\b TC_NET_01}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\f1 test_ble_send_packet_when_connected}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 G\u7917?i g\u243?i tin BLE Notify khi tr\u7841?ng th\u225?i \u273?ang k\u7871?t n\u7889?i\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\f1 BLE.isConnected = true}, Chu\u7895?i JSON\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 G\u7917?i th\u224?nh c\u244?ng, t\u259?ng bi\u7871?n \u273?\u7871?m {\f1 packetsSent}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\f1 packetsSent = 1, packetsFailed = 0}\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 {\b PASS}\par}
+\cell}
+}
+\intbl\row}
+{
+\trowd \trgaph120
+\cellx1191\cellx2382\cellx3573\cellx4764\cellx5955\cellx7146\cellx8635
+\trkeep\intbl
+{
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\b TC_NET_02}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\f1 test_ble_send_packet_fails_when_disconnected}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 X\u7917? l\u253? l\u7895?i khi g\u7917?i g\u243?i tin BLE l\u250?c b\u7883? m\u7845?t k\u7871?t n\u7889?i\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\f1 BLE.isConnected = false}, Chu\u7895?i JSON\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 Tr\u7843? v\u7873? {\f1 false}, t\u259?ng {\f1 packetsFailed}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\f1 packetsSent = 0, packetsFailed = 1}\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 {\b PASS}\par}
+\cell}
+}
+\intbl\row}
+{
+\trowd \trgaph120
+\cellx1191\cellx2382\cellx3573\cellx4764\cellx5955\cellx7146\cellx8635
+\trkeep\intbl
+{
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\b TC_NET_03}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\f1 test_json_payload_format_generation}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 Ki\u7875?m tra \u273?\u7883?nh d\u7841?ng JSON payload theo chu\u7849?n thi\u7871?t k\u7871?\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 id\u8196?=\u8196?"esp32_01",\u8198?bpm\u8196?=\u8196?78.5,\u8198?spo2\u8196?=\u8196?98.2\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 Chu\u7895?i JSON ch\u7913?a \u273?\u7847?y \u273?\u7911? key c\u7847?n thi\u7871?t\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 \u272?\u250?ng \u273?\u7883?nh d\u7841?ng JSON h\u7907?p l\u7879?\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 {\b PASS}\par}
+\cell}
+}
+\intbl\row}
+{
+\trowd \trgaph120
+\cellx1191\cellx2382\cellx3573\cellx4764\cellx5955\cellx7146\cellx8635
+\trkeep\intbl
+{
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\b TC_NET_04}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 {\f1 test_wifi_signal_strength_check}\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 \u272?\u225?nh gi\u225? ch\u7845?t l\u432?\u7907?ng s\u243?ng WiFi RSSI\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 RSSI{\sub 1}\u8196?=\u8196?\u8197?\u8722?\u8197?60dBm,\u8198?RSSI{\sub 2}\u8196?=\u8196?\u8197?\u8722?\u8197?88dBm\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 RSSI{\sub 1}: T\u7889?t, RSSI{\sub 2}: Y\u7871?u\par}
+\cell}
+{{\pard\intbl \ql \f0 \sa0 \li0 \fi0 Ph\u226?n lo\u7841?i \u273?\u250?ng c\u432?\u7901?ng \u273?\u7897? s\u243?ng\par}
+\cell}
+{{\pard\intbl \qc \f0 \sa0 \li0 \fi0 {\b PASS}\par}
+\cell}
+}
+\intbl\row}
+{\pard \ql \f0 \sa180 \li0 \fi0 \par}
+{\pard \qc \f0 \sa180 \li0 \fi0 \emdash\emdash\emdash\emdash\emdash\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \b \fs32 4. NH\u7852?T K\u221? TH\u7920?C THI KI\u7874?M TH\u7916? (RAW UNITY TEST OUTPUT)\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \f1 =========================================================\line
+     RUNNING UNITY UNIT TESTS FOR ESP32 HEALTH PROJECT    \line
+=========================================================\line
+\line
+--- [TEST GROUP 1]: C\u7843?m bi\u7871?n 1 (MPU6050 - Gia t\u7889?c & T\u233? ng\u227?) ---\line
+test_sensor_unity.c:325:test_mpu6050_total_acceleration_standing:PASS\line
+test_sensor_unity.c:326:test_mpu6050_total_acceleration_walking:PASS\line
+test_sensor_unity.c:327:test_mpu6050_fall_detection_on_hard_impact:PASS\line
+test_sensor_unity.c:328:test_mpu6050_fall_detection_on_free_fall:PASS\line
+test_sensor_unity.c:329:test_mpu6050_no_false_alarm_when_standing:PASS\line
+\line
+--- [TEST GROUP 2]: C\u7843?m bi\u7871?n 2 (MAX30102 - Nh\u7883?p tim & SpO2) ---\line
+test_sensor_unity.c:333:test_max30102_detect_finger_present:PASS\line
+test_sensor_unity.c:334:test_max30102_detect_finger_removed:PASS\line
+test_sensor_unity.c:335:test_max30102_normal_heart_rate_valid:PASS\line
+test_sensor_unity.c:336:test_max30102_high_heart_rate_valid_range:PASS\line
+test_sensor_unity.c:337:test_max30102_invalid_heart_rate_out_of_range:PASS\line
+test_sensor_unity.c:338:test_max30102_spo2_calculation_formula:PASS\line
+\line
+--- [TEST GROUP 3]: K\u7871?t n\u7889?i BLE / WiFi & \u272?\u243?ng g\u243?i JSON ---\line
+test_sensor_unity.c:342:test_ble_send_packet_when_connected:PASS\line
+test_sensor_unity.c:343:test_ble_send_packet_fails_when_disconnected:PASS\line
+test_sensor_unity.c:344:test_json_payload_format_generation:PASS\line
+test_sensor_unity.c:345:test_wifi_signal_strength_check:PASS\line
+\line
+-----------------------\line
+15 Tests 0 Failures 0 Ignored \line
+OK\par}
+{\pard \qc \f0 \sa180 \li0 \fi0 \emdash\emdash\emdash\emdash\emdash\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \b \fs32 5. H\u431?\u7898?NG D\u7850?N T\u193?I HI\u7878?N V\u192? CH\u7840?Y TEST\par}
+{\pard \ql \f0 \sa180 \li360 \fi-360 1.\tx360\tab {\b Ch\u7841?y tr\u7921?c ti\u7871?p tr\u234?n m\u225?y t\u237?nh (Linux / Terminal / VS Code):}\par}
+{\pard \ql \f0 \sa180 \li360 \fi0 \f1 chmod +x run_tests.sh\line
+./run_tests.sh\par}
+{\pard \ql \f0 \sa180 \li360 \fi-360 2.\tx360\tab {\b Ch\u7841?y tr\u7921?c ti\u7871?p tr\u234?n ph\u7847?n c\u7913?ng ESP32:}\par}
+{\pard \ql \f0 \sa0 \li720 \fi-360 \endash \tx360\tab M\u7903? file {\field{\*\fldinst{HYPERLINK "file:///home/cuong/work/du_an_nhung/test_esp32_unity.ino"}}{\fldrslt{\ul
+test_esp32_unity.ino
+}}}
+ b\u7857?ng Arduino IDE.\par}
+{\pard \ql \f0 \sa0 \li720 \fi-360 \endash \tx360\tab Ch\u7885?n Board {\b ESP32 Dev Module} v\u224? c\u7893?ng COM t\u432?\u417?ng \u7913?ng.\par}
+{\pard \ql \f0 \sa0 \li720 \fi-360 \endash \tx360\tab Nh\u7845?n {\b Upload} v\u224? m\u7903? {\b Serial Monitor} (T\u7889?c \u273?\u7897? {\b 115200 baud}) \u273?\u7875? xem k\u7871?t qu\u7843? tr\u7921?c ti\u7871?p t\u7915? ESP32.\sa180\sa180\par}
+{\pard \qc \f0 \sa180 \li0 \fi0 \emdash\emdash\emdash\emdash\emdash\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 {\i B\u225?o c\u225?o \u273?\u432?\u7907?c kh\u7903?i t\u7841?o t\u7921? \u273?\u7897?ng ph\u7909?c v\u7909? \u273?\u225?nh gi\u225? ch\u7845?t l\u432?\u7907?ng m\u227? ngu\u7891?n d\u7921? \u225?n nh\u250?ng ESP32.}\par}
+}

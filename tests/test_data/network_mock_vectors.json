@@ -1,0 +1,33 @@
+{
+  "description": "Bộ dữ liệu giả lập (Mock Test Vectors) cho Kết nối BLE / WiFi & Gói tin JSON",
+  "ble_config": {
+    "device_name": "ESP32_HealthMonitor",
+    "device_id": "esp32_01",
+    "service_uuid": "4fafc201-1fb5-459e-8fcc-c5c9c331914b"
+  },
+  "test_cases": [
+    {
+      "test_id": "TC_NET_01",
+      "scenario": "Gửi gói tin BLE Notify khi đang kết nối",
+      "mock_input": { "is_connected": true, "payload": "{\"device_id\":\"esp32_01\",\"bpm\":75.0,\"spo2\":98.0,\"fall\":false}" },
+      "expected_success": true
+    },
+    {
+      "test_id": "TC_NET_02",
+      "scenario": "Gửi gói tin BLE Notify khi bị mất kết nối",
+      "mock_input": { "is_connected": false, "payload": "{\"device_id\":\"esp32_01\",\"bpm\":75.0,\"spo2\":98.0,\"fall\":false}" },
+      "expected_success": false
+    },
+    {
+      "test_id": "TC_NET_03",
+      "scenario": "Đóng gói JSON payload cảm biến",
+      "mock_input": { "device_id": "esp32_01", "bpm": 78.5, "spo2": 98.2, "acc": 1.02, "fall": false },
+      "expected_json_string": "{\"device_id\":\"esp32_01\",\"bpm\":78.5,\"spo2\":98.2,\"acc\":1.02,\"fall\":false}"
+    },
+    {
+      "test_id": "TC_NET_04",
+      "scenario": "Đánh giá chất lượng sóng WiFi RSSI",
+      "mock_input": [ { "rssi": -60, "expected_good": true }, { "rssi": -88, "expected_good": false } ]
+    }
+  ]
+}

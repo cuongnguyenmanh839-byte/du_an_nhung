@@ -1,0 +1,46 @@
+{
+  "description": "Bộ dữ liệu giả lập (Mock Test Vectors) cho Cảm biến 1: MPU6050 (Gia tốc & Con quay)",
+  "thresholds": {
+    "fall_impact_threshold_g": 1.5,
+    "fall_freefall_threshold_g": 0.7,
+    "fall_gyro_threshold_rads": 1.5
+  },
+  "test_cases": [
+    {
+      "test_id": "TC_MPU_01",
+      "scenario": "Người dùng đứng yên (Tĩnh)",
+      "mock_input": { "ax": 0.05, "ay": 0.02, "az": 0.99, "gx": 0.01, "gy": 0.02, "gz": 0.01 },
+      "expected_acc_total": 0.991,
+      "expected_fall": false
+    },
+    {
+      "test_id": "TC_MPU_02",
+      "scenario": "Người dùng đi bộ bình thường (Vận động nhẹ)",
+      "mock_input": { "ax": 0.35, "ay": 0.20, "az": 1.10, "gx": 0.40, "gy": 0.30, "gz": 0.20 },
+      "expected_acc_total": 1.17,
+      "expected_fall": false
+    },
+    {
+      "test_id": "TC_MPU_03",
+      "scenario": "Té ngã va đập mạnh xuống sàn (Hard Impact)",
+      "mock_input": { "ax": 1.20, "ay": 1.30, "az": 1.40, "gx": 2.10, "gy": 1.80, "gz": 2.50 },
+      "expected_acc_total": 2.26,
+      "expected_fall": true
+    },
+    {
+      "test_id": "TC_MPU_04",
+      "scenario": "Rơi tự do kết hợp mất thăng bằng xoay người (Free Fall)",
+      "mock_input": { "ax": 0.10, "ay": 0.10, "az": 0.20, "gx": 1.80, "gy": 2.00, "gz": 1.60 },
+      "expected_acc_total": 0.24,
+      "expected_gyro_total": 3.11,
+      "expected_fall": true
+    },
+    {
+      "test_id": "TC_MPU_05",
+      "scenario": "Chống báo động giả khi đứng yên",
+      "mock_input": { "ax": 0.02, "ay": 0.01, "az": 1.00, "gx": 0.00, "gy": 0.00, "gz": 0.00 },
+      "expected_acc_total": 1.00,
+      "expected_fall": false
+    }
+  ]
+}
