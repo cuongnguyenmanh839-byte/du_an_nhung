@@ -795,121 +795,117 @@ void MainWindow::setupDeviceMgmtTab(QWidget *tab) {
 }
 
 // =============================================================================
-// TAB 4: XEM & THỐNG KÊ DỮ LIỆU CẢM BIẾN (STATISTICS TAB)
+// TAB 4: XEM & THỐNG KÊ DỮ LIỆU CẢM BIẾN (STATISTICS & SQLITE DATABASE TAB)
 // =============================================================================
 void MainWindow::setupStatTab(QWidget *tab) {
     QVBoxLayout *layout = new QVBoxLayout(tab);
-    layout->setSpacing(8);
-    layout->setContentsMargins(10, 10, 10, 10);
+    layout->setSpacing(6);
+    layout->setContentsMargins(8, 6, 8, 6);
 
-    // Filters
-    auto *filterBox = new QHBoxLayout();
-    filterBox->addWidget(new QLabel("Chọn Thiết bị:"));
-    m_cmbStatDevice = new QComboBox(tab);
+    // ── 1. HÀNG THANH CÔNG CỤ BỘ LỌC & THAO TÁC CƠ SỞ DỮ LIỆU ─────────────
+    QWidget *topFilterBox = new QWidget(tab);
+    topFilterBox->setStyleSheet("background-color: #f1f5f9; border-radius: 6px; padding: 4px 8px; border: 1px solid #cbd5e1;");
+    auto *filterRow = new QHBoxLayout(topFilterBox);
+    filterRow->setContentsMargins(4, 2, 4, 2);
+    filterRow->setSpacing(8);
+
+    filterRow->addWidget(new QLabel("<b>Thiết bị:</b>", topFilterBox));
+    m_cmbStatDevice = new QComboBox(topFilterBox);
     m_cmbStatDevice->addItems({"Tất cả thiết bị", "esp32_01", "esp32_02"});
-    filterBox->addWidget(m_cmbStatDevice);
+    filterRow->addWidget(m_cmbStatDevice);
 
-    filterBox->addWidget(new QLabel("Chọn Cảm biến:"));
-    m_cmbStatSensor = new QComboBox(tab);
+    filterRow->addWidget(new QLabel("<b>Cảm biến:</b>", topFilterBox));
+    m_cmbStatSensor = new QComboBox(topFilterBox);
     m_cmbStatSensor->addItems({"Tất cả cảm biến", "MPU6050 (Gia tốc & Té ngã)", "MAX30102 (Nhịp tim & SpO2)"});
-    filterBox->addWidget(m_cmbStatSensor);
+    filterRow->addWidget(m_cmbStatSensor);
 
-    filterBox->addWidget(new QLabel("Lọc trạng thái:"));
-    m_cmbStatStatus = new QComboBox(tab);
-    m_cmbStatStatus->addItems({"Tất cả bản ghi", "Chỉ sự cố Té ngã", "Chỉ Nhịp tim có đo đạc (>0 BPM)"});
-    filterBox->addWidget(m_cmbStatStatus);
+    filterRow->addWidget(new QLabel("<b>Trạng thái:</b>", topFilterBox));
+    m_cmbStatStatus = new QComboBox(topFilterBox);
+    m_cmbStatStatus->addItems({"Tất cả bản ghi", "Chỉ sự cố Té ngã", "Chỉ Nhịp tim > 0"});
+    filterRow->addWidget(m_cmbStatStatus);
 
-    m_btnRefreshStat = new QPushButton("🔄 Làm mới dữ liệu", tab);
-    filterBox->addWidget(m_btnRefreshStat);
-    layout->addLayout(filterBox);
+    auto *btnLoadDb = new QPushButton("🔍 TẢI DỮ LIỆU SQLITE", topFilterBox);
+    btnLoadDb->setStyleSheet("background-color: #2563eb; color: white; font-weight: bold; border-radius: 4px; padding: 6px 12px; font-size: 12px;");
+    filterRow->addWidget(btnLoadDb);
 
-    // Cards Grid
-    auto *statGrid = new QGridLayout();
+    auto *btnExport = new QPushButton("📤 XUẤT CSV", topFilterBox);
+    btnExport->setStyleSheet("background-color: #059669; color: white; font-weight: bold; border-radius: 4px; padding: 6px 12px; font-size: 12px;");
+    filterRow->addWidget(btnExport);
 
-    auto makeCard = [](const QString &title, QLabel *&valLbl) -> QGroupBox* {
-        auto *gb = new QGroupBox(title);
-        auto *l = new QVBoxLayout(gb);
-        valLbl = new QLabel("0");
-        valLbl->setStyleSheet("font-size: 16px; font-weight: bold; color: #2563eb; padding: 2px;");
-        valLbl->setAlignment(Qt::AlignCenter);
-        l->addWidget(valLbl);
-        return gb;
-    };
-
-    statGrid->addWidget(makeCard("Tổng Mẫu Dữ Liệu", m_lblTotalRecords), 0, 0);
-    statGrid->addWidget(makeCard("Sự Cố Té Ngã", m_lblFallCount), 0, 1);
-    statGrid->addWidget(makeCard("Gia Tốc Va Chạm Max", m_lblMaxAccel), 0, 2);
-    statGrid->addWidget(makeCard("Nhịp Tim (BPM) [Min / Avg / Max]", m_lblHeartRateStats), 1, 0, 1, 2);
-    statGrid->addWidget(makeCard("SpO2 Trung Bình (%)", m_lblSpo2Stats), 1, 2);
-
-    layout->addLayout(statGrid);
-
-    // Table
-    auto *boxTable = new QGroupBox("Bảng Chi Tiết Dữ Liệu Cảm Biến Lịch Sử", tab);
-    auto *boxTableLayout = new QVBoxLayout(boxTable);
-
-    m_statTable = new QTableWidget(boxTable);
-    m_statTable->setColumnCount(7);
-    m_statTable->setHorizontalHeaderLabels({"Thời gian", "Thiết bị", "Cảm biến", "Gia tốc (g)", "Nhịp tim (BPM)", "SpO2 (%)", "Té ngã"});
-    m_statTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-    m_statTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    boxTableLayout->addWidget(m_statTable);
-
-    layout->addWidget(boxTable, 1);
-
-    connect(m_cmbStatDevice, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &MainWindow::onStatFilterChanged);
-    connect(m_cmbStatSensor, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &MainWindow::onStatFilterChanged);
-    connect(m_cmbStatStatus, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &MainWindow::onStatFilterChanged);
-    connect(m_btnRefreshStat, &QPushButton::clicked, this, &MainWindow::pollSensorData);
-
-    // ── Panel CSDL SQLite Local ──────────────────────────────────────
-    auto *dbGroup = new QGroupBox("🗄️ Cơ Sở Dữ Liệu SQLite Local (Raspberry Pi)", tab);
-    dbGroup->setStyleSheet("QGroupBox { font-weight: bold; border: 2px solid #2563eb; border-radius: 6px; margin-top: 8px; padding-top: 6px; } "
-                           "QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; color: #1d4ed8; }");
-    auto *dbLayout = new QVBoxLayout(dbGroup);
-
-    // Dòng 1: Đường dẫn + số bản ghi
-    auto *dbInfoRow = new QHBoxLayout();
-    m_lblDbPath  = new QLabel("📂 DB: (chưa mở)", dbGroup);
-    m_lblDbPath->setStyleSheet("font-size: 11px; color: #475569;");
-    m_lblDbCount = new QLabel("📦 Tổng bản ghi DB: <b>0</b>", dbGroup);
-    m_lblDbCount->setStyleSheet("font-size: 12px; color: #1d4ed8; font-weight: bold;");
-    dbInfoRow->addWidget(m_lblDbPath, 3);
-    dbInfoRow->addWidget(m_lblDbCount, 1);
-    dbLayout->addLayout(dbInfoRow);
-
-    // Dòng 2: Nút điều khiển
-    auto *dbBtnRow = new QHBoxLayout();
-
-    auto *btnLoadDb = new QPushButton("🔍 Xem Dữ Liệu DB Local", dbGroup);
-    btnLoadDb->setToolTip("Tải 200 bản ghi mới nhất từ SQLite hiển thị xuống bảng bên dưới");
-    btnLoadDb->setStyleSheet("background-color: #2563eb; color: white; font-weight: bold; border-radius: 4px; padding: 6px 12px;");
-
-    auto *btnExport = new QPushButton("📤 Xuất CSV", dbGroup);
-    btnExport->setToolTip("Xuất toàn bộ dữ liệu trong SQLite ra file .csv");
-    btnExport->setStyleSheet("background-color: #059669; color: white; font-weight: bold; border-radius: 4px; padding: 6px 12px;");
-
-    auto *lblPrune = new QLabel("Xóa dữ liệu cũ hơn:", dbGroup);
-    m_spnPruneDays = new QSpinBox(dbGroup);
+    filterRow->addWidget(new QLabel("Xóa >", topFilterBox));
+    m_spnPruneDays = new QSpinBox(topFilterBox);
     m_spnPruneDays->setRange(1, 365);
     m_spnPruneDays->setValue(30);
     m_spnPruneDays->setSuffix(" ngày");
-    m_spnPruneDays->setToolTip("Số ngày dữ liệu sẽ được giữ lại khi nhấn nút Xóa Cũ");
+    filterRow->addWidget(m_spnPruneDays);
 
-    auto *btnPrune = new QPushButton("🗑️ Xóa Cũ", dbGroup);
+    auto *btnPrune = new QPushButton("🗑️ XÓA CŨ", topFilterBox);
     btnPrune->setObjectName("btnDelete");
-    btnPrune->setToolTip("Xóa bản ghi cũ hơn số ngày đã chọn khỏi SQLite");
+    btnPrune->setStyleSheet("background-color: #dc2626; color: white; font-weight: bold; border-radius: 4px; padding: 6px 10px; font-size: 12px;");
+    filterRow->addWidget(btnPrune);
 
-    dbBtnRow->addWidget(btnLoadDb);
-    dbBtnRow->addWidget(btnExport);
-    dbBtnRow->addStretch();
-    dbBtnRow->addWidget(lblPrune);
-    dbBtnRow->addWidget(m_spnPruneDays);
-    dbBtnRow->addWidget(btnPrune);
-    dbLayout->addLayout(dbBtnRow);
+    m_btnRefreshStat = new QPushButton("🔄 LÀM MỚI", topFilterBox);
+    m_btnRefreshStat->setStyleSheet("background-color: #475569; color: white; font-weight: bold; border-radius: 4px; padding: 6px 10px; font-size: 12px;");
+    filterRow->addWidget(m_btnRefreshStat);
 
-    // Bảng hiển thị dữ liệu từ SQLite
-    m_dbTable = new QTableWidget(dbGroup);
+    layout->addWidget(topFilterBox);
+
+    // ── 2. HÀNG THẺ KPI TỔNG QUAN (COMPACT HORIZONTAL KPI CARDS) ─────────
+    QWidget *kpiBar = new QWidget(tab);
+    auto *kpiLayout = new QHBoxLayout(kpiBar);
+    kpiLayout->setContentsMargins(0, 0, 0, 0);
+    kpiLayout->setSpacing(8);
+
+    auto makeCompactCard = [](const QString &icon, const QString &title, QLabel *&valLbl, const QString &valColor, QWidget *parent) -> QWidget* {
+        QWidget *card = new QWidget(parent);
+        card->setStyleSheet(QString("background: #ffffff; border: 1px solid #e2e8f0; border-left: 4px solid %1; border-radius: 6px; padding: 4px 8px;").arg(valColor));
+        auto *l = new QVBoxLayout(card);
+        l->setContentsMargins(4, 2, 4, 2);
+        l->setSpacing(1);
+
+        QLabel *lblTitle = new QLabel(icon + " " + title, card);
+        lblTitle->setStyleSheet("font-size: 11px; color: #64748b; font-weight: 600;");
+        l->addWidget(lblTitle);
+
+        valLbl = new QLabel("0", card);
+        valLbl->setStyleSheet(QString("font-size: 14px; font-weight: 800; color: %1;").arg(valColor));
+        l->addWidget(valLbl);
+
+        return card;
+    };
+
+    kpiLayout->addWidget(makeCompactCard("📦", "Tổng Bản Ghi DB", m_lblTotalRecords, "#2563eb", kpiBar));
+    kpiLayout->addWidget(makeCompactCard("🚨", "Sự Cố Té Ngã", m_lblFallCount, "#dc2626", kpiBar));
+    kpiLayout->addWidget(makeCompactCard("💓", "Nhịp Tim (Min/Avg/Max)", m_lblHeartRateStats, "#059669", kpiBar));
+    kpiLayout->addWidget(makeCompactCard("🫁", "SpO2 Trung Bình", m_lblSpo2Stats, "#0284c7", kpiBar));
+    m_lblMaxAccel = new QLabel("0.0g", kpiBar); // dummy anchor
+    m_lblMaxAccel->setVisible(false);
+
+    layout->addWidget(kpiBar);
+
+    // ── 3. SUB-TAB ĐIỀU HƯỚNG BẢNG DỮ LIỆU (TỐI ƯU KHÔNG GIAN TOÀN MÀN HÌNH) ──
+    QTabWidget *subTab = new QTabWidget(tab);
+    subTab->setStyleSheet(
+        "QTabBar::tab { font-size: 12px; font-weight: 700; padding: 6px 14px; } "
+        "QTabBar::tab:selected { color: #1e40af; border-bottom: 2px solid #2563eb; background: #eff6ff; }"
+    );
+
+    // SUB-TAB 1: Bảng Dữ Liệu SQLite Local
+    QWidget *subTabSqlite = new QWidget();
+    auto *sqliteLayout = new QVBoxLayout(subTabSqlite);
+    sqliteLayout->setContentsMargins(4, 4, 4, 4);
+    sqliteLayout->setSpacing(4);
+
+    auto *dbInfoRow = new QHBoxLayout();
+    m_lblDbPath  = new QLabel("📂 DB: /usr/local/bin/sensor_local.db", subTabSqlite);
+    m_lblDbPath->setStyleSheet("font-size: 11px; color: #475569;");
+    m_lblDbCount = new QLabel("📦 Tổng bản ghi: <b>0</b>", subTabSqlite);
+    m_lblDbCount->setStyleSheet("font-size: 12px; color: #1d4ed8; font-weight: bold;");
+    dbInfoRow->addWidget(m_lblDbPath, 3);
+    dbInfoRow->addWidget(m_lblDbCount, 1);
+    sqliteLayout->addLayout(dbInfoRow);
+
+    m_dbTable = new QTableWidget(subTabSqlite);
     m_dbTable->setColumnCount(10);
     m_dbTable->setHorizontalHeaderLabels({
         "ID", "Thời gian", "Thiết bị",
@@ -917,24 +913,43 @@ void MainWindow::setupStatTab(QWidget *tab) {
         "Accel X", "Accel Y", "Accel Z",
         "Gyro Mag", "Té ngã"
     });
-    m_dbTable->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    m_dbTable->horizontalHeader()->setStretchLastSection(true);
+    m_dbTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     m_dbTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_dbTable->setAlternatingRowColors(true);
-    m_dbTable->setStyleSheet("QTableWidget { alternate-background-color: #f0f4ff; }");
-    dbLayout->addWidget(m_dbTable, 1);
+    sqliteLayout->addWidget(m_dbTable, 1);
 
-    layout->addWidget(dbGroup, 1);
+    subTab->addTab(subTabSqlite, "🗄️ Cơ Sở Dữ Liệu SQLite Local (Raspberry Pi)");
 
-    // Kết nối signal-slot cho các nút DB
+    // SUB-TAB 2: Bảng Lịch Sử Lọc & Thống Kê
+    QWidget *subTabHistory = new QWidget();
+    auto *historyLayout = new QVBoxLayout(subTabHistory);
+    historyLayout->setContentsMargins(4, 4, 4, 4);
+    historyLayout->setSpacing(4);
+
+    m_statTable = new QTableWidget(subTabHistory);
+    m_statTable->setColumnCount(7);
+    m_statTable->setHorizontalHeaderLabels({"Thời gian", "Thiết bị", "Cảm biến", "Gia tốc (g)", "Nhịp tim (BPM)", "SpO2 (%)", "Té ngã"});
+    m_statTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    m_statTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_statTable->setAlternatingRowColors(true);
+    historyLayout->addWidget(m_statTable, 1);
+
+    subTab->addTab(subTabHistory, "📊 Chi Tiết Lọc & Thống Kê Theo Bộ Lọc");
+
+    layout->addWidget(subTab, 1);
+
+    // Signals & Slots
+    connect(m_cmbStatDevice, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &MainWindow::onStatFilterChanged);
+    connect(m_cmbStatSensor, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &MainWindow::onStatFilterChanged);
+    connect(m_cmbStatStatus, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &MainWindow::onStatFilterChanged);
+    connect(m_btnRefreshStat, &QPushButton::clicked, this, &MainWindow::pollSensorData);
     connect(btnLoadDb, &QPushButton::clicked, this, &MainWindow::onLoadDbClicked);
     connect(btnExport, &QPushButton::clicked, this, &MainWindow::onExportCsvClicked);
     connect(btnPrune,  &QPushButton::clicked, this, &MainWindow::onPruneDbClicked);
 
-    // Hiển thị đường dẫn DB ngay khi setup
     if (m_db && m_db->isOpen()) {
         m_lblDbPath->setText("📂 DB: " + m_db->filePath());
-        m_lblDbCount->setText(QString("📦 Tổng bản ghi DB: <b>%1</b>").arg(m_db->totalCount()));
+        m_lblDbCount->setText(QString("📦 Tổng bản ghi: <b>%1</b>").arg(m_db->totalCount()));
     }
 }
 
