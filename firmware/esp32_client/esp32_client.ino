@@ -78,7 +78,8 @@ const unsigned long  SEND_INTERVAL                = 2000;
 
 void setLed(bool state) {
   digitalWrite(LED_PIN, state ? HIGH : LOW);
-  digitalWrite(ONBOARD_LED_PIN, state ? HIGH : LOW);
+  // Khong bat/tat GPIO 2 (Onboard LED) vi GPIO 2 la chan Boot Strapping cua ESP32.
+  // Neu bi giat nguon/reset khi GPIO 2 khong dung muc, ESP32 se bi ket o Download Mode va ngung hoat dong.
 }
 
 void setBuzzer(bool state) {
@@ -98,8 +99,11 @@ BLECharacteristic *pSensorChar  = nullptr;
 BLECharacteristic *pCommandChar = nullptr;
 BLECharacteristic *pStatusChar  = nullptr;
 
-bool bleClientConnected    = false;
-bool bleClientWasConnected = false;
+bool bleClientConnected     = false;
+bool bleClientWasConnected  = false;
+bool needRestartAdvertising = false;
+unsigned long disconnectTimeMs = 0;
+unsigned long lastAdvertisingKickMs = 0;
 
 // ================== Sensor objects ==================
 MAX30105 particleSensor;
@@ -173,14 +177,24 @@ class ServerCallbacks : public BLEServerCallbacks {
     }
   }
 
+  void onConnect(BLEServer *pSrv, esp_ble_gatts_cb_param_t *param) override {
+    // Raspberry Pi/BlueZ mac dinh 420 ms, qua ngan cho radio bi nhieu hoac
+    // loop co doc I2C. Yeu cau lai: interval 30-60 ms, timeout 20 giay.
+    pSrv->updateConnParams(param->connect.remote_bda,
+                           0x18, 0x30, 0, 2000);
+    onConnect(pSrv);
+    Serial.println("[BLE] Da yeu cau connection timeout 20 giay.");
+  }
+
   void onDisconnect(BLEServer *pSrv) override {
     bleClientConnected = false;
-    Serial.println("[BLE] Central ngat ket noi. Tu dong advertising lai...");
+    needRestartAdvertising = true;
+    disconnectTimeMs = millis();
+    Serial.println("[BLE] Central ngat ket noi. Se bat lai advertising trong loop...");
     if (pStatusChar) {
       String s = String("{\"status\":\"offline\",\"device_id\":\"") + DEVICE_ID + "\"}";
       pStatusChar->setValue(s.c_str());
     }
-    BLEDevice::startAdvertising();
   }
 };
 
@@ -280,7 +294,8 @@ void setupBLE() {
   BLEAdvertising *pAdv = BLEDevice::getAdvertising();
   pAdv->addServiceUUID(SERVICE_UUID);
   pAdv->setScanResponse(true);
-  pAdv->setMinPreferred(0x00); // 0x00 cho phep Linux BlueZ tu chon connection interval chuan
+  // Gia tri hop le giup Central khong chon supervision timeout qua ngan.
+  pAdv->setMinPreferred(0x06);
 
   BLEAdvertisementData advData;
   advData.setName(BLE_DEVICE_NAME);
@@ -658,6 +673,22 @@ void setup() {
 // loop()
 // =============================================================================
 void loop() {
+  // BLE callbacks chạy trong task của stack; khởi động advertising lại từ
+  // loop sau một khoảng ngắn để stack hoàn tất thủ tục disconnect.
+  if (needRestartAdvertising && millis() - disconnectTimeMs >= 500) {
+    BLEDevice::startAdvertising();
+    needRestartAdvertising = false;
+    lastAdvertisingKickMs = millis();
+    Serial.println("[BLE] Da bat lai advertising, san sang reconnect.");
+  }
+
+  // Tu phuc hoi neu stack mat callback disconnect hoac advertising tu dung.
+  if (!bleClientConnected && millis() - lastAdvertisingKickMs >= 5000) {
+    BLEDevice::startAdvertising();
+    lastAdvertisingKickMs = millis();
+    Serial.println("[BLE] Advertising watchdog: dam bao dang phat song.");
+  }
+
   // Tu dong ket noi lai MAX30102 neu bi dut doan I2C
   if (!maxConnected) {
     if (initMAX30102()) {

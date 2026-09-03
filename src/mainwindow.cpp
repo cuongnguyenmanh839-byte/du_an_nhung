@@ -1077,6 +1077,10 @@ void MainWindow::processJsonPayload(const QJsonObject &json) {
 
     // ── Kiểm tra và hiển thị cảnh báo vượt ngưỡng ─────────────────────────
     {
+        // Chi doi trang thai canh bao sau 3 mau lien tiep de tranh spam
+        // alert=true/false khi gia tri cam bien dao dong quanh nguong.
+        static int safeSamples = 0;
+        static int alertSamples = 0;
         QStringList alerts;
 
         // Ngưỡng nhịp tim
@@ -1101,18 +1105,22 @@ void MainWindow::processJsonPayload(const QJsonObject &json) {
 
         if (m_thresholdAlertLabel) {
             if (alerts.isEmpty()) {
+                ++safeSamples;
+                alertSamples = 0;
                 m_thresholdAlertLabel->setText("✅  Tất cả chỉ số trong ngưỡng an toàn");
                 m_thresholdAlertLabel->setStyleSheet(
                     "background-color: #dcfce7; color: #166534; font-size: 13px; font-weight: 600; "
                     "padding: 6px 12px; border-radius: 6px; border: 1px solid #86efac;"
                 );
                 // ── Auto tắt còi + LED khi mọi chỉ số trở về an toàn ────────
-                if (m_autoBuzzerOn) {
+                if (m_autoBuzzerOn && safeSamples >= 3) {
                     m_autoBuzzerOn = false;
                     sendCommand("alert", false);
                     qDebug() << "[AutoBuzzer] Còi + LED TẮT - chỉ số trở về ngưỡng an toàn";
                 }
             } else {
+                ++alertSamples;
+                safeSamples = 0;
                 m_thresholdAlertLabel->setText("⚠️  VƯỢT NGƯỠNG: " + alerts.join("   |   "));
                 // Màu cam/đỏ tùy mức độ
                 bool isCritical = (hr > 0 && (hr > 130 || hr < 45)) ||
@@ -1129,7 +1137,7 @@ void MainWindow::processJsonPayload(const QJsonObject &json) {
                     );
                 }
                 // ── Auto bật còi + LED khi vượt ngưỡng (chỉ gửi 1 lần, không spam) ─
-                if (!m_autoBuzzerOn && m_loginInfo.canControlDevices) {
+                if (!m_autoBuzzerOn && alertSamples >= 3 && m_loginInfo.canControlDevices) {
                     m_autoBuzzerOn = true;
                     sendCommand("alert", true);
                     qDebug() << "[AutoBuzzer] Còi + LED BẬT -" << alerts.join(", ");

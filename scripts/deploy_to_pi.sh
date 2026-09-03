@@ -66,7 +66,12 @@ echo "[3/6] 📂 Tạo thư mục và copy files sang Raspberry Pi..."
 ssh -q "${PI_USER}@${PI_IP}" "mkdir -p ${PI_PATH}/pi_server"
 
 echo "   → Copy Qt binary: du_an_nhung"
-scp -C "${BUILD_DIR}/du_an_nhung" "${PI_USER}@${PI_IP}:${PI_PATH}/du_an_nhung"
+# Không ghi đè executable đang chạy (sẽ bị "Text file busy").
+# Upload sang tên tạm rồi rename atomic; tiến trình cũ vẫn dùng inode cũ
+# cho tới khi bị dừng ở bước kế tiếp.
+scp -C "${BUILD_DIR}/du_an_nhung" "${PI_USER}@${PI_IP}:${PI_PATH}/du_an_nhung.new"
+ssh -q "${PI_USER}@${PI_IP}" \
+    "chmod +x '${PI_PATH}/du_an_nhung.new' && mv -f '${PI_PATH}/du_an_nhung.new' '${PI_PATH}/du_an_nhung'"
 
 echo "   → Copy toàn bộ pi_server (Flask + BLE-MQTT Bridge)..."
 scp -r -C "${PROJECT_DIR}/pi_server/"* "${PI_USER}@${PI_IP}:${PI_PATH}/pi_server/"
@@ -79,7 +84,7 @@ echo "   ✅ Copy hoàn tất."
 echo ""
 echo "[4/6] 🛑 Dừng tiến trình cũ trên Raspberry Pi..."
 ssh "${PI_USER}@${PI_IP}" bash <<'REMOTE_STOP'
-    pkill -f "du_an_nhung"         2>/dev/null || true
+    pkill -x "du_an_nhung"         2>/dev/null || true
     pkill -f "python3 app.py"      2>/dev/null || true
     pkill -f "ble_mqtt_bridge.py"  2>/dev/null || true
     fuser -k 5000/tcp              2>/dev/null || true
@@ -187,7 +192,7 @@ SERVICE_BLE
     done
 
     # 3. Dừng Qt GUI cũ và khởi chạy bản mới
-    echo "${PI_PASS}" | sudo -S pkill -9 -f du_an_nhung 2>/dev/null || true
+    echo "${PI_PASS}" | sudo -S pkill -9 -x du_an_nhung 2>/dev/null || true
     echo "${PI_PASS}" | sudo -S rm -f /tmp/du_an_nhung 2>/dev/null || true
     sleep 1
 
