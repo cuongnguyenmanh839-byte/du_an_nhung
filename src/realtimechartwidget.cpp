@@ -6,9 +6,9 @@ RealtimeChartWidget::RealtimeChartWidget(QWidget *parent)
     : QWidget(parent)
 {
     setMinimumHeight(220);
-    setAttribute(Qt::WA_OpaquePaintEvent);
-    setAttribute(Qt::WA_NoSystemBackground);
-    setStyleSheet("background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px;");
+    // Tự vẽ toàn bộ nền trong paintEvent. Không kết hợp stylesheet/opaque
+    // painting vì Qt5/X11 trên Pi có thể để rò stack save/restore QPainter.
+    setAttribute(Qt::WA_OpaquePaintEvent, true);
 }
 
 void RealtimeChartWidget::addDataPoint(double heartRate, double spo2, double accel, const QDateTime &time)
@@ -48,6 +48,9 @@ void RealtimeChartWidget::paintEvent(QPaintEvent * /*event*/)
 
     // Nền trắng tĩnh nét
     painter.fillRect(rect(), QColor("#ffffff"));
+    painter.setPen(QPen(QColor("#94a3b8"), 1));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawRect(rect().adjusted(0, 0, -1, -1));
 
     // Lề
     int leftMargin = 45;
@@ -78,7 +81,7 @@ void RealtimeChartWidget::paintEvent(QPaintEvent * /*event*/)
     painter.drawRect(leftMargin, topMargin, plotWidth, plotHeight);
 
     // Chú thích (Legend Header)
-    QFont headerFont("Segoe UI", 9, QFont::Bold);
+    QFont headerFont("DejaVu Sans", 9, QFont::Bold);
     painter.setFont(headerFont);
 
     // Nhịp tim (Đỏ hồng)
@@ -96,7 +99,7 @@ void RealtimeChartWidget::paintEvent(QPaintEvent * /*event*/)
     // Nếu chưa có dữ liệu
     if (m_points.isEmpty()) {
         painter.setPen(QColor("#94a3b8"));
-        QFont hintFont("Segoe UI", 11);
+        QFont hintFont("DejaVu Sans", 11);
         painter.setFont(hintFont);
         painter.drawText(rect(), Qt::AlignCenter, "Đang chờ dữ liệu thời gian thực từ ESP32...");
         return;
@@ -153,19 +156,19 @@ void RealtimeChartWidget::paintEvent(QPaintEvent * /*event*/)
     }
 
     // Vẽ nét Gia tốc MPU6050
-    painter.setPen(QPen(QColor("#0284c7"), 2.0, Qt::DashLine));
+    painter.setPen(QPen(QColor("#0369a1"), 2.0, Qt::SolidLine));
     painter.drawPath(pathAccel);
 
     // Vẽ nét SpO2
-    painter.setPen(QPen(QColor("#166534"), 2.0, Qt::SolidLine));
+    painter.setPen(QPen(QColor("#15803d"), 2.2, Qt::SolidLine));
     painter.drawPath(pathSpo2);
 
     // Vẽ nét Nhịp Tim
-    painter.setPen(QPen(QColor("#e11d48"), 2.5, Qt::SolidLine));
+    painter.setPen(QPen(QColor("#be123c"), 2.4, Qt::SolidLine));
     painter.drawPath(pathHr);
 
     // Trục Y nhãn
-    QFont axisFont("Segoe UI", 8);
+    QFont axisFont("DejaVu Sans", 8);
     painter.setFont(axisFont);
     painter.setPen(QColor("#64748b"));
     painter.drawText(5, topMargin + 10, "180 BPM");

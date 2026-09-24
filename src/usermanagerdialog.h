@@ -17,6 +17,8 @@ class UserManagerDialog : public QDialog
 public:
     explicit UserManagerDialog(QWidget *parent = nullptr);
 
+    friend class ScreenshotGenerator;
+
 private slots:
     void onAddClicked();
     void onEditClicked();

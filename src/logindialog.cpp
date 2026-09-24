@@ -24,7 +24,7 @@
 static const char *LOGIN_STYLE = R"(
 QDialog {
     background: transparent;
-    font-family: 'Segoe UI', 'SF Pro Display', Arial, sans-serif;
+    font-family: 'DejaVu Sans';
 }
 
 /* ── Tấm nền tối bên ngoài ─────────────────────────────── */
@@ -35,8 +35,7 @@ QFrame#outerBg {
 
 /* ── Panel bên trái (gradient xanh/tím) ───────────────── */
 QFrame#leftPanel {
-    background: qlineargradient(x1:0,y1:0,x2:1,y2:1,
-        stop:0 #0f2460, stop:0.5 #1a3a8f, stop:1 #312e81);
+    background-color: #123b63;
     border-top-left-radius: 16px;
     border-bottom-left-radius: 16px;
 }
@@ -130,8 +129,7 @@ QPushButton#btnToggle:hover { color: #3b82f6; }
 
 /* ── Login Button ──────────────────────────────────────── */
 QPushButton#btnLogin {
-    background: qlineargradient(x1:0,y1:0,x2:1,y2:0,
-        stop:0 #2563eb, stop:1 #4f46e5);
+    background-color: #0f6cbd;
     color: #ffffff;
     border: none;
     border-radius: 9px;
@@ -141,12 +139,10 @@ QPushButton#btnLogin {
     letter-spacing: 1.5px;
 }
 QPushButton#btnLogin:hover {
-    background: qlineargradient(x1:0,y1:0,x2:1,y2:0,
-        stop:0 #1d4ed8, stop:1 #4338ca);
+    background-color: #0b5a9d;
 }
 QPushButton#btnLogin:pressed {
-    background: qlineargradient(x1:0,y1:0,x2:1,y2:0,
-        stop:0 #1e40af, stop:1 #3730a3);
+    background-color: #083f73;
 }
 QPushButton#btnLogin:disabled {
     background: #e2e8f0;
@@ -196,7 +192,11 @@ LoginDialog::LoginDialog(QWidget *parent)
 
     if (auto *scr = QGuiApplication::primaryScreen()) {
         QRect g = scr->geometry();
-        move((g.width() - width()) / 2, (g.height() - height()) / 2);
+        // Raspberry Pi co the bao HDMI disconnected trong khi framebuffer :0
+        // van hoat dong. Khi do Qt tra geometry 0x0 va toa do can giua bi am,
+        // lam cua so nam ngoai man hinh. Luon kep toa do vao vung hien thi.
+        move(qMax(g.left(), g.left() + (g.width() - width()) / 2),
+             qMax(g.top(),  g.top()  + (g.height() - height()) / 2));
     }
 }
 

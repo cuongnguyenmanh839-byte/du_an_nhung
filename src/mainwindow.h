@@ -42,6 +42,8 @@ public:
 
     bool isLogoutRequested() const { return m_logoutRequested; }
 
+    friend class ScreenshotGenerator;
+
 private slots:
     // Core polling & networking
     void pollSensorData();
@@ -51,6 +53,8 @@ private slots:
     void resetEmergencyAlarm();
     void onLogoutClicked();
     void onTabChanged(int index);
+    void onBleReconnectClicked();
+    void openThresholdSettings();
 
     // Tab 2: User Management slots
     void onUserTableSelectionChanged();
@@ -113,8 +117,9 @@ private:
     SensorDb   *m_db    = nullptr;  // Object quản lý SQLite
 
     // ── MQTT Client ────────────────────────────────────────────────────────────
-    MqttClient *m_mqtt          = nullptr;  // MQTT real-time client (localhost:1883)
-    QLabel     *m_mqttStatusLabel = nullptr; // Hiển thị trạng thái MQTT trong UI
+    MqttClient *m_mqtt            = nullptr;  // MQTT real-time client (localhost:1883)
+    QLabel     *m_bleStatusLabel  = nullptr;  // Hiển thị trạng thái BLE trong UI
+    QPushButton *m_bleReconnectBtn = nullptr; // Nút kết nối lại BLE khi ngắt
 
     QString m_serverBaseUrl;
     QNetworkAccessManager *m_netManager;
@@ -133,11 +138,15 @@ private:
     QPushButton *m_resetAlarmBtn;
     QPushButton *m_buzzerOnBtn;
     QPushButton *m_buzzerOffBtn;
+    QPushButton *m_thresholdSettingsBtn = nullptr;
 
     QLabel *m_bpmValueLabel;
     QLabel *m_spo2ValueLabel;
     QLabel *m_accelValueLabel;
+    QLabel *m_accelStatusLabel;  // Phân loại trạng thái chuyển động
+    QLabel *m_gyroAngleLabel;    // Hiển thị góc nghiêng (độ °)
     QLabel *m_gyroValueLabel;
+    QLabel *m_gyroStatusLabel;   // Phân loại góc nghiêng
     QLabel *m_deviceIdLabel;
 
     QProgressBar *m_bpmBar;
@@ -150,6 +159,13 @@ private:
     bool m_isFallDetected;
     bool m_autoBuzzerOn;   // true khi còi đang bật tự động do vượt ngưỡng
     int m_failCount;
+
+    // Ngưỡng cảnh báo do người dùng cấu hình (được lưu bằng QSettings)
+    double m_hrLowThreshold = 50.0;
+    double m_hrHighThreshold = 120.0;
+    double m_spo2LowThreshold = 94.0;
+    double m_accelHighThreshold = 1.2;
+    double m_gyroHighThreshold = 1.2;
 
     // ---- TAB 2: User Management Elements ----
     QTableWidget *m_userTable;

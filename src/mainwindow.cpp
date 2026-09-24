@@ -29,6 +29,10 @@
 #include <QDialog>
 #include <QFileDialog>
 #include <QStandardPaths>
+#include <QSettings>
+#include <QFormLayout>
+#include <QDialogButtonBox>
+#include <QDoubleSpinBox>
 #include <cmath>
 
 static const QString FLASK_BASE_URL = "http://127.0.0.1:5000";
@@ -36,36 +40,37 @@ static const int POLL_INTERVAL_MS   = 2000;
 
 static const char *TAB_LIGHT_STYLE = R"(
 QMainWindow {
-    background-color: #f8fafc;
-    font-family: 'Segoe UI', Arial, sans-serif;
-    color: #0f172a;
+    background-color: #eef2f7;
+    font-family: 'DejaVu Sans';
+    color: #111827;
 }
 QWidget#topBar {
     background-color: #ffffff;
-    border-bottom: 1px solid #e2e8f0;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
 }
 QTabWidget::pane {
-    border: 1px solid #cbd5e1;
+    border: 1px solid #94a3b8;
     background-color: #ffffff;
-    border-radius: 8px;
+    border-radius: 6px;
     top: -1px;
 }
 QTabBar::tab {
-    background-color: #f1f5f9;
-    color: #475569;
-    border: 1px solid #cbd5e1;
+    background-color: #e2e8f0;
+    color: #334155;
+    border: 1px solid #94a3b8;
     border-bottom: none;
     border-top-left-radius: 6px;
     border-top-right-radius: 6px;
-    padding: 8px 18px;
-    font-weight: 700;
+    padding: 9px 18px;
+    font-weight: bold;
     font-size: 13px;
     margin-right: 2px;
 }
 QTabBar::tab:selected {
     background-color: #ffffff;
-    color: #2563eb;
-    border-bottom: 2px solid #2563eb;
+    color: #0f4c81;
+    border-bottom: 3px solid #0f6cbd;
 }
 QTabBar::tab:hover:!selected {
     background-color: #e2e8f0;
@@ -75,8 +80,8 @@ QGroupBox {
     color: #0f172a;
     font-weight: bold;
     font-size: 13px;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
     margin-top: 6px;
     padding: 10px;
     background-color: #ffffff;
@@ -85,54 +90,54 @@ QGroupBox::title {
     subcontrol-origin: margin;
     subcontrol-position: top left;
     padding: 0 4px;
-    color: #1e293b;
+    color: #172554;
 }
 QLabel {
-    color: #334155;
+    color: #1f2937;
     font-size: 13px;
 }
 QTableWidget {
     background-color: #ffffff;
-    alternate-background-color: #f8fafc;
-    color: #0f172a;
-    gridline-color: #e2e8f0;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
+    alternate-background-color: #f1f5f9;
+    color: #111827;
+    gridline-color: #cbd5e1;
+    border: 1px solid #94a3b8;
+    border-radius: 4px;
     font-size: 12px;
 }
 QHeaderView::section {
-    background-color: #f1f5f9;
-    color: #334155;
-    padding: 6px;
+    background-color: #dbe4ee;
+    color: #172554;
+    padding: 7px;
     font-weight: bold;
     border: none;
     border-right: 1px solid #cbd5e1;
     border-bottom: 1px solid #cbd5e1;
 }
-QLineEdit, QComboBox {
+QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateTimeEdit {
     background-color: #ffffff;
     color: #0f172a;
-    border: 1px solid #cbd5e1;
-    border-radius: 5px;
+    border: 1px solid #94a3b8;
+    border-radius: 4px;
     padding: 6px 10px;
 }
-QLineEdit:focus, QComboBox:focus {
-    border: 1.5px solid #2563eb;
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus {
+    border: 2px solid #0f6cbd;
 }
 QCheckBox {
     color: #334155;
     font-weight: 600;
 }
 QProgressBar {
-    border: 1px solid #cbd5e1;
-    border-radius: 5px;
+    border: 1px solid #94a3b8;
+    border-radius: 4px;
     text-align: center;
     background-color: #f1f5f9;
     color: #0f172a;
     font-weight: bold;
 }
 QProgressBar::chunk {
-    background-color: #2563eb;
+    background-color: #0f6cbd;
     border-radius: 4px;
 }
 QPushButton {
@@ -141,12 +146,13 @@ QPushButton {
     font-weight: bold;
     font-size: 13px;
     border: none;
-    border-radius: 6px;
-    padding: 7px 16px;
-    min-height: 28px;
+    border: 1px solid #0b5a9d;
+    border-radius: 5px;
+    padding: 7px 14px;
+    min-height: 26px;
 }
-QPushButton:hover { background-color: #1d4ed8; }
-QPushButton:pressed { background-color: #1e40af; }
+QPushButton:hover { background-color: #0b5a9d; }
+QPushButton:pressed { background-color: #083f73; }
 QPushButton:disabled { background-color: #e2e8f0; color: #94a3b8; }
 QPushButton#btnBuzzerOn { background-color: #dc2626; }
 QPushButton#btnBuzzerOn:hover { background-color: #b91c1c; }
@@ -173,6 +179,13 @@ MainWindow::MainWindow(const LoginInfo &loginInfo, QWidget *parent)
       m_autoBuzzerOn(false),
       m_failCount(0)
 {
+    QSettings settings("ICTU", "HealthMonitoring");
+    m_hrLowThreshold = settings.value("alerts/hrLow", 50.0).toDouble();
+    m_hrHighThreshold = settings.value("alerts/hrHigh", 120.0).toDouble();
+    m_spo2LowThreshold = settings.value("alerts/spo2Low", 94.0).toDouble();
+    m_accelHighThreshold = settings.value("alerts/accelHigh", 1.2).toDouble();
+    m_gyroHighThreshold = settings.value("alerts/gyroHigh", 1.2).toDouble();
+
     // ── Khởi tạo CSDL SQLite local ────────────────────────────────────
     m_db = new SensorDb();
     QString dbPath = QCoreApplication::applicationDirPath() + "/sensor_local.db";
@@ -269,8 +282,8 @@ void MainWindow::setupUI() {
     // ── Header Banner ──────────────────────────────────────────────────
     QWidget *academicBanner = new QWidget(this);
     academicBanner->setStyleSheet(
-        "background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #1e3a8a, stop:0.5 #2563eb, stop:1 #0284c7); "
-        "border-radius: 8px; padding: 6px 14px;"
+        "background-color: #123b63; border: 1px solid #0b2945; "
+        "border-radius: 6px; padding: 6px 14px;"
     );
     QHBoxLayout *acadLayout = new QHBoxLayout(academicBanner);
     acadLayout->setContentsMargins(8, 4, 8, 4);
@@ -318,11 +331,16 @@ void MainWindow::setupUI() {
     m_deviceIdLabel = new QLabel("Thiết bị: ESP32_01", topBar);
     m_deviceIdLabel->setStyleSheet("font-size: 12px; color: #0369a1; background: #e0f2fe; padding: 4px 10px; border-radius: 8px; border: 1px solid #bae6fd; font-weight: 600;");
 
-    m_connectionLabel = new QLabel("● HTTP: Online", topBar);
-    m_connectionLabel->setStyleSheet("font-size: 12px; color: #059669; background: #d1fae5; padding: 4px 8px; border-radius: 8px; font-weight: 600;");
+    // BLE Status Label
+    m_bleStatusLabel = new QLabel("BLE: Đang kết nối...", topBar);
+    m_bleStatusLabel->setStyleSheet("font-size: 12px; color: #2563eb; background: #eff6ff; padding: 4px 10px; border-radius: 8px; font-weight: bold; border: 1px solid #bfdbfe;");
 
-    m_mqttStatusLabel = new QLabel("● MQTT: Online :1883", topBar);
-    m_mqttStatusLabel->setStyleSheet("font-size: 12px; color: #2563eb; background: #eff6ff; padding: 4px 8px; border-radius: 8px; font-weight: bold;");
+    // Nút kết nối lại BLE (luôn hiển thị, nổi bật khi ngắt)
+    m_bleReconnectBtn = new QPushButton("Kết Nối Lại BLE", topBar);
+    m_bleReconnectBtn->setCursor(Qt::PointingHandCursor);
+    m_bleReconnectBtn->setStyleSheet("background-color: #f59e0b; color: #ffffff; font-weight: bold; font-size: 12px; padding: 4px 14px; border-radius: 8px; border: 1px solid #d97706;");
+    m_bleReconnectBtn->setVisible(true);
+    connect(m_bleReconnectBtn, &QPushButton::clicked, this, &MainWindow::onBleReconnectClicked);
 
     m_logoutBtn = new QPushButton("Đăng Xuất", topBar);
     m_logoutBtn->setObjectName("btnLogout");
@@ -331,8 +349,8 @@ void MainWindow::setupUI() {
     topUserBar->addWidget(m_userInfoLabel);
     topUserBar->addSpacing(10);
     topUserBar->addWidget(m_deviceIdLabel);
-    topUserBar->addWidget(m_connectionLabel);
-    topUserBar->addWidget(m_mqttStatusLabel);
+    topUserBar->addWidget(m_bleStatusLabel);
+    topUserBar->addWidget(m_bleReconnectBtn);
     topUserBar->addStretch();
     topUserBar->addWidget(m_logoutBtn);
 
@@ -382,12 +400,12 @@ void MainWindow::setupDashboardTab(QWidget *tab) {
     layout->setContentsMargins(10, 10, 10, 10);
 
     // ── Emergency Banner (Té Ngã) ─────────────────────────────────────────────
-    m_emergencyBanner = new QLabel("🚨  CẢNH BÁO: PHÁT HIỆN TRẠNG THÁI TÉ NGÃ!  🚨", tab);
+    m_emergencyBanner = new QLabel("CẢNH BÁO: PHÁT HIỆN TRẠNG THÁI TÉ NGÃ!", tab);
     m_emergencyBanner->setAlignment(Qt::AlignCenter);
     m_emergencyBanner->setMinimumHeight(44);
     m_emergencyBanner->setVisible(false);
 
-    m_resetAlarmBtn = new QPushButton("🔕 Tắt Cảnh Báo", tab);
+    m_resetAlarmBtn = new QPushButton("Tắt Cảnh Báo", tab);
     m_resetAlarmBtn->setStyleSheet("background-color: #d97706; color: #ffffff; font-weight: bold; font-size: 13px;");
     m_resetAlarmBtn->setVisible(false);
     connect(m_resetAlarmBtn, &QPushButton::clicked, this, &MainWindow::resetEmergencyAlarm);
@@ -398,7 +416,7 @@ void MainWindow::setupDashboardTab(QWidget *tab) {
     layout->addLayout(alarmLayout);
 
     // ── Panel Cảnh Báo Vượt Ngưỡng ──────────────────────────────────────────
-    m_thresholdAlertLabel = new QLabel("✅  Tất cả chỉ số trong ngưỡng an toàn", tab);
+    m_thresholdAlertLabel = new QLabel("Tất cả chỉ số trong ngưỡng an toàn", tab);
     m_thresholdAlertLabel->setAlignment(Qt::AlignCenter);
     m_thresholdAlertLabel->setMinimumHeight(36);
     m_thresholdAlertLabel->setStyleSheet(
@@ -411,7 +429,7 @@ void MainWindow::setupDashboardTab(QWidget *tab) {
     QGridLayout *metricsGrid = new QGridLayout();
     metricsGrid->setSpacing(8);
 
-    QGroupBox *bpmGroup = new QGroupBox("❤️ Nhịp Tim (MAX30102)", tab);
+    QGroupBox *bpmGroup = new QGroupBox("Nhịp Tim (MAX30102)", tab);
     QVBoxLayout *bpmLayout = new QVBoxLayout(bpmGroup);
     m_bpmValueLabel = new QLabel("-- BPM", tab);
     m_bpmValueLabel->setStyleSheet("font-size: 28px; font-weight: bold; color: #e11d48;");
@@ -423,7 +441,7 @@ void MainWindow::setupDashboardTab(QWidget *tab) {
     bpmLayout->addWidget(m_bpmValueLabel);
     bpmLayout->addWidget(m_bpmBar);
 
-    QGroupBox *spo2Group = new QGroupBox("🫁 Oxy Trong Máu (SpO2 %)", tab);
+    QGroupBox *spo2Group = new QGroupBox("Oxy Trong Máu (SpO2 %)", tab);
     QVBoxLayout *spo2Layout = new QVBoxLayout(spo2Group);
     m_spo2ValueLabel = new QLabel("-- %", tab);
     m_spo2ValueLabel->setStyleSheet("font-size: 28px; font-weight: bold; color: #166534;");
@@ -435,19 +453,44 @@ void MainWindow::setupDashboardTab(QWidget *tab) {
     spo2Layout->addWidget(m_spo2ValueLabel);
     spo2Layout->addWidget(m_spo2Bar);
 
-    QGroupBox *accelGroup = new QGroupBox("📉 Gia Tốc (MPU6050)", tab);
+    QGroupBox *accelGroup = new QGroupBox("Gia Tốc & Phát Hiện Chuyển Động (MPU6050)", tab);
     QVBoxLayout *accelLayout = new QVBoxLayout(accelGroup);
-    m_accelValueLabel = new QLabel("X: -- | Y: -- | Z: --\nTổng gia tốc: -- g", tab);
-    m_accelValueLabel->setStyleSheet("font-size: 13px; font-weight: bold; color: #0284c7;");
+    m_accelValueLabel = new QLabel("X: -- | Y: -- | Z: -- m/s²\nTổng gia tốc: -- g", tab);
+    m_accelValueLabel->setStyleSheet("font-size: 12px; font-weight: bold; color: #0284c7;");
     m_accelValueLabel->setAlignment(Qt::AlignCenter);
+    // Label phân loại trạng thái chuyển động
+    m_accelStatusLabel = new QLabel("🔵 Đang chờ dữ liệu...", tab);
+    m_accelStatusLabel->setAlignment(Qt::AlignCenter);
+    m_accelStatusLabel->setStyleSheet(
+        "font-size: 13px; font-weight: 800; color: #1e40af; "
+        "background: #dbeafe; border-radius: 6px; padding: 4px 8px;"
+    );
     accelLayout->addWidget(m_accelValueLabel);
+    accelLayout->addWidget(m_accelStatusLabel);
 
-    QGroupBox *gyroGroup = new QGroupBox("🔄 Con Quay Hồi Chuyển", tab);
+    QGroupBox *gyroGroup = new QGroupBox("Góc Nghiêng & Con Quay Hồi Chuyển (MPU6050)", tab);
     QVBoxLayout *gyroLayout = new QVBoxLayout(gyroGroup);
-    m_gyroValueLabel = new QLabel("X: -- | Y: -- | Z: --\nTốc độ quay: -- rad/s", tab);
-    m_gyroValueLabel->setStyleSheet("font-size: 13px; font-weight: bold; color: #7c3aed;");
+
+    // Label góc nghiêng chính (độ °) chữ to nổi bật
+    m_gyroAngleLabel = new QLabel("📐 Góc nghiêng: --°", tab);
+    m_gyroAngleLabel->setStyleSheet("font-size: 22px; font-weight: 800; color: #6d28d9; margin-top: 2px; margin-bottom: 2px;");
+    m_gyroAngleLabel->setAlignment(Qt::AlignCenter);
+
+    m_gyroValueLabel = new QLabel("Pitch: --° | Roll: --°\nX: -- | Y: -- | Z: -- rad/s", tab);
+    m_gyroValueLabel->setStyleSheet("font-size: 11px; font-weight: 600; color: #475569;");
     m_gyroValueLabel->setAlignment(Qt::AlignCenter);
+
+    // Label phân loại mức xoay/nghiêng
+    m_gyroStatusLabel = new QLabel("🔵 Đang chờ dữ liệu...", tab);
+    m_gyroStatusLabel->setAlignment(Qt::AlignCenter);
+    m_gyroStatusLabel->setStyleSheet(
+        "font-size: 12px; font-weight: 800; color: #6d28d9; "
+        "background: #ede9fe; border-radius: 6px; padding: 4px 8px;"
+    );
+
+    gyroLayout->addWidget(m_gyroAngleLabel);
     gyroLayout->addWidget(m_gyroValueLabel);
+    gyroLayout->addWidget(m_gyroStatusLabel);
 
     metricsGrid->addWidget(bpmGroup,   0, 0);
     metricsGrid->addWidget(spo2Group,  0, 1);
@@ -457,41 +500,47 @@ void MainWindow::setupDashboardTab(QWidget *tab) {
     layout->addLayout(metricsGrid);
 
     // Biểu đồ sóng thời gian thực
-    QGroupBox *chartGroup = new QGroupBox("📈 Biểu Đồ Sóng Dữ Liệu Cảm Biến Thời Gian Thực", tab);
+    QGroupBox *chartGroup = new QGroupBox("Biểu Đồ Dữ Liệu Cảm Biến Thời Gian Thực", tab);
     QVBoxLayout *chartLayout = new QVBoxLayout(chartGroup);
     m_realtimeChart = new RealtimeChartWidget(chartGroup);
     chartLayout->addWidget(m_realtimeChart);
     layout->addWidget(chartGroup);
 
     // Control Panel
-    QGroupBox *controlGroup = new QGroupBox("🎛️ Điều Khiển Còi / Đèn Cảnh Báo ESP32", tab);
+    QGroupBox *controlGroup = new QGroupBox("Điều Khiển Còi / Đèn & Ngưỡng Cảnh Báo", tab);
     QHBoxLayout *controlLayout = new QHBoxLayout(controlGroup);
 
-    m_buzzerOnBtn = new QPushButton("🔔 Bật Buzzer + LED", tab);
+    m_buzzerOnBtn = new QPushButton("Bật Buzzer + LED", tab);
     m_buzzerOnBtn->setObjectName("btnBuzzerOn");
 
-    m_buzzerOffBtn = new QPushButton("🔕 Tắt Buzzer + LED", tab);
+    m_buzzerOffBtn = new QPushButton("Tắt Buzzer + LED", tab);
     m_buzzerOffBtn->setObjectName("btnBuzzerOff");
 
-    QPushButton *refreshBtn = new QPushButton("🔄 Refresh Ngay", tab);
+    QPushButton *refreshBtn = new QPushButton("Làm Mới", tab);
+    m_thresholdSettingsBtn = new QPushButton("Cài Đặt Ngưỡng Kêu", tab);
+    m_thresholdSettingsBtn->setStyleSheet("background-color: #7c3aed; color: white; font-weight: bold;");
 
     connect(m_buzzerOnBtn,  &QPushButton::clicked, [this]() { sendCommand("alert", true);  });
     connect(m_buzzerOffBtn, &QPushButton::clicked, [this]() { sendCommand("alert", false); });
     connect(refreshBtn,     &QPushButton::clicked, this, &MainWindow::pollSensorData);
+    connect(m_thresholdSettingsBtn, &QPushButton::clicked,
+            this, &MainWindow::openThresholdSettings);
 
     controlLayout->addWidget(m_buzzerOnBtn);
     controlLayout->addWidget(m_buzzerOffBtn);
     controlLayout->addWidget(refreshBtn);
+    controlLayout->addWidget(m_thresholdSettingsBtn);
     layout->addWidget(controlGroup);
 
     if (!m_loginInfo.canControlDevices) {
         m_buzzerOnBtn->setEnabled(false);
         m_buzzerOffBtn->setEnabled(false);
         m_resetAlarmBtn->setEnabled(false);
+        m_thresholdSettingsBtn->setEnabled(false);
     }
 
     // Live Table
-    QGroupBox *tableGroup = new QGroupBox("📋 Nhật Ký Dữ Liệu Cảm Biến Trực Tiếp (0-Delay Optimized)", tab);
+    QGroupBox *tableGroup = new QGroupBox("Nhật Ký Dữ Liệu Cảm Biến Trực Tiếp", tab);
     QVBoxLayout *tableLayout = new QVBoxLayout(tableGroup);
 
     m_liveLogTable = new QTableWidget(0, 7, tab);
@@ -971,15 +1020,11 @@ void MainWindow::pollSensorData() {
 void MainWindow::onLatestDataReply(QNetworkReply *reply) {
     if (reply->error() != QNetworkReply::NoError) {
         m_failCount++;
-        m_connectionLabel->setText(QString("● HTTP: Offline (%1s)").arg(m_failCount * 2));
-        m_connectionLabel->setStyleSheet("font-size: 12px; color: #dc2626; padding: 4px 8px; font-weight: bold;");
-        m_statusLabel->setText(QString("Không thể kết nối Flask server (%1)").arg(reply->errorString()));
+        m_statusLabel->setText(QString("⚠️ Không thể kết nối Flask server (%1)").arg(reply->errorString()));
         return;
     }
 
     m_failCount = 0;
-    m_connectionLabel->setText("● HTTP: Online");
-    m_connectionLabel->setStyleSheet("font-size: 12px; color: #166534; padding: 4px 8px; font-weight: bold;");
 
     QByteArray data = reply->readAll();
     QJsonParseError err;
@@ -1043,17 +1088,97 @@ void MainWindow::processJsonPayload(const QJsonObject &json) {
 
     float accelMag = std::sqrt(ax * ax + ay * ay + az * az) / 9.81f;
     m_accelValueLabel->setText(
-        QString("X: %1 | Y: %2 | Z: %3 m/s²\nTải gia tốc: %4 g")
+        QString("X: %1 | Y: %2 | Z: %3 m/s²\nTổng gia tốc: %4 g")
             .arg(ax, 0, 'f', 2).arg(ay, 0, 'f', 2).arg(az, 0, 'f', 2)
             .arg(accelMag, 0, 'f', 2)
     );
 
-    float gyroMag = std::sqrt(gx * gx + gy * gy + gz * gz);
+    // ── Phân loại trạng thái chuyển động theo biên độ gia tốc ─────────────
+    if (m_accelStatusLabel) {
+        QString accelStatus;
+        QString accelBg, accelFg;
+        if (fallDetected) {
+            accelStatus = "🚨 PHÁT HIỆN TÉ NGÃ!";
+            accelBg = "#fee2e2"; accelFg = "#dc2626";
+        } else if (accelMag < 0.3f) {
+            accelStatus = "😴 Nằm yên / Không chuyển động";
+            accelBg = "#f0fdf4"; accelFg = "#166534";
+        } else if (accelMag < 0.8f) {
+            accelStatus = "🟢 Bình thường (Ngồi / Đứng yên)";
+            accelBg = "#dcfce7"; accelFg = "#15803d";
+        } else if (accelMag < 1.5f) {
+            accelStatus = "🚶 Đang di chuyển / Đi bộ";
+            accelBg = "#dbeafe"; accelFg = "#1d4ed8";
+        } else if (accelMag < 2.5f) {
+            accelStatus = "⚠️ Chuyển động mạnh / Chạy";
+            accelBg = "#fef9c3"; accelFg = "#92400e";
+        } else {
+            accelStatus = "🔴 Va chạm / Rung lắc cực mạnh";
+            accelBg = "#fee2e2"; accelFg = "#dc2626";
+        }
+        m_accelStatusLabel->setText(accelStatus);
+        m_accelStatusLabel->setStyleSheet(
+            QString("font-size: 13px; font-weight: 800; color: %1; "
+                    "background: %2; border-radius: 6px; padding: 4px 8px;")
+            .arg(accelFg, accelBg)
+        );
+    }
+
+    // ── Tính toán góc nghiêng từ gia tốc MPU6050 (Pitch, Roll, Tilt Angle) ─
+    float accelNorm = std::sqrt(ax * ax + ay * ay + az * az);
+    float tiltDeg   = 0.0f;
+    float pitchDeg  = 0.0f;
+    float rollDeg   = 0.0f;
+    if (accelNorm > 0.05f) {
+        // Góc nghiêng tổng so với phương thẳng đứng Z (0° = thăng bằng phẳng, 90° = đứng thẳng / nghiêng vuông góc)
+        tiltDeg  = std::atan2(std::sqrt(ax * ax + ay * ay), std::abs(az)) * (180.0f / M_PI);
+        pitchDeg = std::atan2(-ax, std::sqrt(ay * ay + az * az)) * (180.0f / M_PI);
+        rollDeg  = std::atan2(ay, az) * (180.0f / M_PI);
+    }
+
+    float gyroMag  = std::sqrt(gx * gx + gy * gy + gz * gz);
+    float gyroDegS = gyroMag * (180.0f / M_PI);
+
+    if (m_gyroAngleLabel) {
+        m_gyroAngleLabel->setText(QString("📐 Góc nghiêng: %1°").arg(tiltDeg, 0, 'f', 1));
+    }
+
     m_gyroValueLabel->setText(
-        QString("X: %1 | Y: %2 | Z: %3 rad/s\nTốc độ quay: %4 rad/s")
+        QString("Pitch: %1° | Roll: %2°\nX: %3 | Y: %4 | Z: %5 rad/s (Xoay: %6°/s)")
+            .arg(pitchDeg, 0, 'f', 1)
+            .arg(rollDeg, 0, 'f', 1)
             .arg(gx, 0, 'f', 2).arg(gy, 0, 'f', 2).arg(gz, 0, 'f', 2)
-            .arg(gyroMag, 0, 'f', 2)
+            .arg(gyroDegS, 0, 'f', 1)
     );
+
+    // ── Phân loại mức xoay / nghiêng theo góc nghiêng và gyroMag ─────────
+    if (m_gyroStatusLabel) {
+        QString gyroStatus;
+        QString gyroBg, gyroFg;
+        if (tiltDeg > 65.0f || gyroMag >= 1.5f) {
+            gyroStatus = QString("🔴 Nghiêng lớn / Nguy cơ ngã (%1° | %2 rad/s)")
+                             .arg(tiltDeg, 0, 'f', 0).arg(gyroMag, 0, 'f', 1);
+            gyroBg = "#fee2e2"; gyroFg = "#dc2626";
+        } else if (tiltDeg > 40.0f || gyroMag >= 0.8f) {
+            gyroStatus = QString("🟡 Nghiêng nhiều / Vận động mạnh (%1°)")
+                             .arg(tiltDeg, 0, 'f', 0);
+            gyroBg = "#fef9c3"; gyroFg = "#92400e";
+        } else if (tiltDeg > 20.0f || gyroMag >= 0.25f) {
+            gyroStatus = QString("🔵 Nghiêng nhẹ / Cử động vừa (%1°)")
+                             .arg(tiltDeg, 0, 'f', 0);
+            gyroBg = "#dbeafe"; gyroFg = "#1d4ed8";
+        } else {
+            gyroStatus = QString("🟢 Cân bằng / Thẳng đứng (%1°)")
+                             .arg(tiltDeg, 0, 'f', 0);
+            gyroBg = "#dcfce7"; gyroFg = "#15803d";
+        }
+        m_gyroStatusLabel->setText(gyroStatus);
+        m_gyroStatusLabel->setStyleSheet(
+            QString("font-size: 13px; font-weight: 800; color: %1; "
+                    "background: %2; border-radius: 6px; padding: 4px 8px;")
+            .arg(gyroFg, gyroBg)
+        );
+    }
 
     // Cập nhật biểu đồ sóng thời gian thực
     if (m_realtimeChart) {
@@ -1084,24 +1209,27 @@ void MainWindow::processJsonPayload(const QJsonObject &json) {
         QStringList alerts;
 
         // Ngưỡng nhịp tim
-        if (hr > 0 && hr > 120)
-            alerts << QString("❤️ Nhịp tim CAO: %1 BPM (ng. 120)").arg((int)hr);
-        if (hr > 0 && hr < 50)
-            alerts << QString("❤️ Nhịp tim THẤP: %1 BPM (ng. 50)").arg((int)hr);
+        if (hr > 0 && hr > m_hrHighThreshold)
+            alerts << QString("❤️ Nhịp tim CAO: %1 BPM (ng. %2)")
+                          .arg((int)hr).arg(m_hrHighThreshold, 0, 'f', 0);
+        if (hr > 0 && hr < m_hrLowThreshold)
+            alerts << QString("❤️ Nhịp tim THẤP: %1 BPM (ng. %2)")
+                          .arg((int)hr).arg(m_hrLowThreshold, 0, 'f', 0);
 
         // Ngưỡng SpO2
-        if (spo2 > 0 && spo2 < 90)
-            alerts << QString("🫁 SpO2 NGUY HIỂM: %1% (ng. 90%)").arg(spo2, 0, 'f', 1);
-        else if (spo2 > 0 && spo2 < 94)
-            alerts << QString("🫁 SpO2 thấp: %1% (ng. 94%)").arg(spo2, 0, 'f', 1);
+        if (spo2 > 0 && spo2 < m_spo2LowThreshold)
+            alerts << QString("🫁 SpO2 thấp: %1% (ng. %2%)")
+                          .arg(spo2, 0, 'f', 1).arg(m_spo2LowThreshold, 0, 'f', 1);
 
         // Ngưỡng gia tốc
-        if (accelMag > 1.2f)
-            alerts << QString("📉 Gia tốc cao: %1g (ng. 1.2g)").arg(accelMag, 0, 'f', 2);
+        if (accelMag > m_accelHighThreshold)
+            alerts << QString("📉 Gia tốc cao: %1g (ng. %2g)")
+                          .arg(accelMag, 0, 'f', 2).arg(m_accelHighThreshold, 0, 'f', 2);
 
         // Ngưỡng gyro
-        if (gyroMag > 1.2f)
-            alerts << QString("🔄 Xoay đột ngột: %1 rad/s (ng. 1.2)").arg(gyroMag, 0, 'f', 2);
+        if (gyroMag > m_gyroHighThreshold)
+            alerts << QString("🔄 Xoay đột ngột: %1 rad/s (ng. %2)")
+                          .arg(gyroMag, 0, 'f', 2).arg(m_gyroHighThreshold, 0, 'f', 2);
 
         if (m_thresholdAlertLabel) {
             if (alerts.isEmpty()) {
@@ -1123,8 +1251,8 @@ void MainWindow::processJsonPayload(const QJsonObject &json) {
                 safeSamples = 0;
                 m_thresholdAlertLabel->setText("⚠️  VƯỢT NGƯỠNG: " + alerts.join("   |   "));
                 // Màu cam/đỏ tùy mức độ
-                bool isCritical = (hr > 0 && (hr > 130 || hr < 45)) ||
-                                  (spo2 > 0 && spo2 < 90);
+                bool isCritical = (hr > 0 && (hr > m_hrHighThreshold + 10 || hr < m_hrLowThreshold - 5)) ||
+                                  (spo2 > 0 && spo2 < m_spo2LowThreshold - 4);
                 if (isCritical) {
                     m_thresholdAlertLabel->setStyleSheet(
                         "background-color: #fee2e2; color: #dc2626; font-size: 13px; font-weight: 700; "
@@ -1924,36 +2052,57 @@ void MainWindow::onPruneDbClicked()
 // =============================================================================
 // MQTT CLIENT SLOT HANDLERS
 // =============================================================================
+// =============================================================================
+// MQTT CLIENT SLOT HANDLERS
+// =============================================================================
 void MainWindow::onMqttConnected() {
-    qDebug() << "[MainWindow] MQTT connected to Mosquitto broker!";
-    if (m_mqttStatusLabel) {
-        m_mqttStatusLabel->setText("● MQTT: Online");
-        m_mqttStatusLabel->setStyleSheet("font-size: 12px; color: #166534; padding: 4px 8px; font-weight: bold;");
+    qDebug() << "[MainWindow] MQTT/BLE bridge connected!";
+    if (m_bleStatusLabel) {
+        m_bleStatusLabel->setText("MQTT: Đã nối | BLE: Đang kiểm tra...");
+        m_bleStatusLabel->setStyleSheet("font-size: 12px; color: #1e40af; background: #dbeafe; padding: 4px 10px; border-radius: 8px; font-weight: bold; border: 1px solid #93c5fd;");
+    }
+    if (m_bleReconnectBtn) {
+        m_bleReconnectBtn->setText("🔄 Quét / Kết Nối Lại");
+        m_bleReconnectBtn->setStyleSheet("background-color: #f1f5f9; color: #475569; font-weight: 600; font-size: 12px; padding: 4px 12px; border-radius: 8px; border: 1px solid #cbd5e1;");
+        m_bleReconnectBtn->setEnabled(true);
     }
 }
 
 void MainWindow::onMqttDisconnected() {
-    qDebug() << "[MainWindow] MQTT disconnected.";
-    if (m_mqttStatusLabel) {
-        m_mqttStatusLabel->setText("● MQTT: Offline");
-        m_mqttStatusLabel->setStyleSheet("font-size: 12px; color: #dc2626; padding: 4px 8px; font-weight: bold;");
+    qDebug() << "[MainWindow] MQTT/BLE bridge disconnected.";
+    if (m_bleStatusLabel) {
+        m_bleStatusLabel->setText("MQTT: Mất Kết Nối");
+        m_bleStatusLabel->setStyleSheet("font-size: 12px; color: #dc2626; background: #fee2e2; padding: 4px 10px; border-radius: 8px; font-weight: bold; border: 1px solid #fca5a5;");
+    }
+    if (m_bleReconnectBtn) {
+        m_bleReconnectBtn->setText("KẾT NỐI LẠI BLE");
+        m_bleReconnectBtn->setStyleSheet("background-color: #dc2626; color: #ffffff; font-weight: bold; font-size: 12px; padding: 4px 14px; border-radius: 8px; border: 1px solid #b91c1c;");
+        m_bleReconnectBtn->setEnabled(true);
     }
 }
 
 void MainWindow::onMqttStateChanged(MqttClient::State state) {
-    if (!m_mqttStatusLabel) return;
+    if (!m_bleStatusLabel) return;
     switch (state) {
     case MqttClient::State::Connected:
-        m_mqttStatusLabel->setText("● MQTT: Online");
-        m_mqttStatusLabel->setStyleSheet("font-size: 12px; color: #166534; padding: 4px 8px; font-weight: bold;");
+        m_bleStatusLabel->setText("MQTT: Đã nối | BLE: Đang kiểm tra...");
+        m_bleStatusLabel->setStyleSheet("font-size: 12px; color: #1e40af; background: #dbeafe; padding: 4px 10px; border-radius: 8px; font-weight: bold; border: 1px solid #93c5fd;");
+        if (m_bleReconnectBtn) {
+            m_bleReconnectBtn->setText("🔄 Quét / Kết Nối Lại");
+            m_bleReconnectBtn->setStyleSheet("background-color: #f1f5f9; color: #475569; font-weight: 600; font-size: 12px; padding: 4px 12px; border-radius: 8px; border: 1px solid #cbd5e1;");
+        }
         break;
     case MqttClient::State::Connecting:
-        m_mqttStatusLabel->setText("● MQTT: Connecting...");
-        m_mqttStatusLabel->setStyleSheet("font-size: 12px; color: #d97706; padding: 4px 8px; font-weight: bold;");
+        m_bleStatusLabel->setText("BLE: Đang kết nối...");
+        m_bleStatusLabel->setStyleSheet("font-size: 12px; color: #92400e; background: #fef9c3; padding: 4px 10px; border-radius: 8px; font-weight: bold; border: 1px solid #fde047;");
         break;
     case MqttClient::State::Disconnected:
-        m_mqttStatusLabel->setText("● MQTT: Offline");
-        m_mqttStatusLabel->setStyleSheet("font-size: 12px; color: #dc2626; padding: 4px 8px; font-weight: bold;");
+        m_bleStatusLabel->setText("MQTT: Mất Kết Nối");
+        m_bleStatusLabel->setStyleSheet("font-size: 12px; color: #dc2626; background: #fee2e2; padding: 4px 10px; border-radius: 8px; font-weight: bold; border: 1px solid #fca5a5;");
+        if (m_bleReconnectBtn) {
+            m_bleReconnectBtn->setText("KẾT NỐI LẠI BLE");
+            m_bleReconnectBtn->setStyleSheet("background-color: #dc2626; color: #ffffff; font-weight: bold; font-size: 12px; padding: 4px 14px; border-radius: 8px; border: 1px solid #b91c1c;");
+        }
         break;
     }
 }
@@ -1978,9 +2127,140 @@ void MainWindow::onMqttMessage(const QString &topic, const QByteArray &payload) 
             QString status = doc.object().value("status").toString("unknown");
             if (status == "online") {
                 m_deviceIdLabel->setText(QString("Thiết bị: %1 (● Online)").arg(devId));
+                if (m_bleStatusLabel) {
+                    m_bleStatusLabel->setText("BLE: Đã Kết Nối");
+                    m_bleStatusLabel->setStyleSheet("font-size: 12px; color: #166534; background: #dcfce7; padding: 4px 10px; border-radius: 8px; font-weight: bold; border: 1px solid #86efac;");
+                }
+                if (m_bleReconnectBtn) {
+                    m_bleReconnectBtn->setText("🔄 Quét / Kết Nối Lại");
+                    m_bleReconnectBtn->setStyleSheet("background-color: #f1f5f9; color: #475569; font-weight: 600; font-size: 12px; padding: 4px 12px; border-radius: 8px; border: 1px solid #cbd5e1;");
+                }
             } else if (status == "offline") {
                 m_deviceIdLabel->setText(QString("Thiết bị: %1 (● Offline)").arg(devId));
+                // ESP32 offline -> cập nhật BLE label & nút reconnect
+                if (m_bleStatusLabel) {
+                    m_bleStatusLabel->setText("BLE: ESP32 Offline");
+                    m_bleStatusLabel->setStyleSheet("font-size: 12px; color: #dc2626; background: #fee2e2; padding: 4px 10px; border-radius: 8px; font-weight: bold; border: 1px solid #fca5a5;");
+                }
+                if (m_bleReconnectBtn) {
+                    m_bleReconnectBtn->setText("KẾT NỐI LẠI BLE");
+                    m_bleReconnectBtn->setStyleSheet("background-color: #dc2626; color: #ffffff; font-weight: bold; font-size: 12px; padding: 4px 14px; border-radius: 8px; border: 1px solid #b91c1c;");
+                    m_bleReconnectBtn->setEnabled(true);
+                }
             }
         }
     }
+}
+
+void MainWindow::openThresholdSettings() {
+    QDialog dialog(this);
+    dialog.setWindowTitle("⚙️ Cài đặt ngưỡng tự động bật còi");
+    dialog.setMinimumWidth(430);
+
+    QVBoxLayout *dialogLayout = new QVBoxLayout(&dialog);
+    QLabel *help = new QLabel(
+        "Còi và LED sẽ tự bật khi một chỉ số vượt ngưỡng trong 3 mẫu liên tiếp. "
+        "Cấu hình được lưu lại cho các lần chạy sau.", &dialog);
+    help->setWordWrap(true);
+    help->setStyleSheet("color:#475569; padding:6px; background:#f1f5f9; border-radius:5px;");
+    dialogLayout->addWidget(help);
+
+    QFormLayout *form = new QFormLayout();
+    auto makeSpin = [&dialog](double min, double max, double value,
+                              double step, int decimals, const QString &suffix) {
+        QDoubleSpinBox *spin = new QDoubleSpinBox(&dialog);
+        spin->setRange(min, max);
+        spin->setValue(value);
+        spin->setSingleStep(step);
+        spin->setDecimals(decimals);
+        spin->setSuffix(suffix);
+        spin->setMinimumWidth(170);
+        return spin;
+    };
+
+    QDoubleSpinBox *hrLow = makeSpin(30, 100, m_hrLowThreshold, 1, 0, " BPM");
+    QDoubleSpinBox *hrHigh = makeSpin(60, 220, m_hrHighThreshold, 1, 0, " BPM");
+    QDoubleSpinBox *spo2Low = makeSpin(70, 100, m_spo2LowThreshold, 1, 0, " %");
+    QDoubleSpinBox *accelHigh = makeSpin(0.5, 8.0, m_accelHighThreshold, 0.1, 1, " g");
+    QDoubleSpinBox *gyroHigh = makeSpin(0.1, 20.0, m_gyroHighThreshold, 0.1, 1, " rad/s");
+
+    form->addRow("Nhịp tim thấp hơn:", hrLow);
+    form->addRow("Nhịp tim cao hơn:", hrHigh);
+    form->addRow("SpO₂ thấp hơn:", spo2Low);
+    form->addRow("Gia tốc cao hơn:", accelHigh);
+    form->addRow("Gyro cao hơn:", gyroHigh);
+    dialogLayout->addLayout(form);
+
+    QDialogButtonBox *buttons = new QDialogButtonBox(
+        QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
+    buttons->button(QDialogButtonBox::Save)->setText("💾 Lưu ngưỡng");
+    buttons->button(QDialogButtonBox::Cancel)->setText("Hủy");
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, [&]() {
+        if (hrLow->value() >= hrHigh->value()) {
+            QMessageBox::warning(&dialog, "Ngưỡng không hợp lệ",
+                                 "Ngưỡng nhịp tim thấp phải nhỏ hơn ngưỡng nhịp tim cao.");
+            return;
+        }
+        dialog.accept();
+    });
+    dialogLayout->addWidget(buttons);
+
+    if (dialog.exec() != QDialog::Accepted) return;
+
+    m_hrLowThreshold = hrLow->value();
+    m_hrHighThreshold = hrHigh->value();
+    m_spo2LowThreshold = spo2Low->value();
+    m_accelHighThreshold = accelHigh->value();
+    m_gyroHighThreshold = gyroHigh->value();
+
+    QSettings settings("ICTU", "HealthMonitoring");
+    settings.setValue("alerts/hrLow", m_hrLowThreshold);
+    settings.setValue("alerts/hrHigh", m_hrHighThreshold);
+    settings.setValue("alerts/spo2Low", m_spo2LowThreshold);
+    settings.setValue("alerts/accelHigh", m_accelHighThreshold);
+    settings.setValue("alerts/gyroHigh", m_gyroHighThreshold);
+    settings.sync();
+
+    m_statusLabel->setText(QString("✅ Đã lưu ngưỡng: HR %1–%2 BPM, SpO₂ ≥%3%, gia tốc ≤%4g, gyro ≤%5 rad/s")
+        .arg(m_hrLowThreshold, 0, 'f', 0)
+        .arg(m_hrHighThreshold, 0, 'f', 0)
+        .arg(m_spo2LowThreshold, 0, 'f', 0)
+        .arg(m_accelHighThreshold, 0, 'f', 1)
+        .arg(m_gyroHighThreshold, 0, 'f', 1));
+}
+
+// =============================================================================
+// BLE RECONNECT SLOT
+// =============================================================================
+void MainWindow::onBleReconnectClicked() {
+    if (m_bleStatusLabel) {
+        m_bleStatusLabel->setText("BLE: Đang kết nối lại...");
+        m_bleStatusLabel->setStyleSheet("font-size: 12px; color: #92400e; background: #fef9c3; padding: 4px 10px; border-radius: 8px; font-weight: bold; border: 1px solid #fde047;");
+    }
+    if (m_bleReconnectBtn) {
+        m_bleReconnectBtn->setText("Đang thử lại...");
+        m_bleReconnectBtn->setEnabled(false);
+        QTimer::singleShot(4000, this, [this]() {
+            if (m_bleReconnectBtn) {
+                m_bleReconnectBtn->setEnabled(true);
+                m_bleReconnectBtn->setText("KẾT NỐI LẠI BLE");
+            }
+        });
+    }
+
+    // Chỉ gửi một lần. Không ngắt MQTT vì MQTT là đường truyền lệnh tới bridge.
+    QJsonObject command;
+    command["command"] = "reconnect_ble";
+    command["value"] = true;
+    command["device_id"] = "esp32_01";
+    const QByteArray payload = QJsonDocument(command).toJson(QJsonDocument::Compact);
+    if (m_mqtt && m_mqtt->isConnected()) {
+        m_mqtt->publish("esp32/command/control", payload);
+    } else {
+        QNetworkRequest request(QUrl(m_serverBaseUrl + "/api/command"));
+        request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+        m_netManager->post(request, payload);
+    }
+    m_statusLabel->setText("🔄 Đang gửi yêu cầu kết nối lại BLE...");
 }

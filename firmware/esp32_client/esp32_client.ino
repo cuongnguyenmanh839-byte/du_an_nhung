@@ -69,7 +69,7 @@ const float          ACCEL_EMA_ALPHA              = 0.4f;
 const unsigned long  FALL_ALARM_HOLD_TIME         = 8000;
 
 // Chu ky gui du lieu BLE Notify (ms)
-const unsigned long  SEND_INTERVAL                = 2000;
+const unsigned long  SEND_INTERVAL                = 1000;
 
 // Chan buzzer / LED
 #define BUZZER_PIN      14
@@ -104,6 +104,7 @@ bool bleClientWasConnected  = false;
 bool needRestartAdvertising = false;
 unsigned long disconnectTimeMs = 0;
 unsigned long lastAdvertisingKickMs = 0;
+unsigned long disconnectedSinceMs = 0;
 
 // ================== Sensor objects ==================
 MAX30105 particleSensor;
@@ -169,11 +170,13 @@ bool getBeepState(unsigned long nowMs) {
 class ServerCallbacks : public BLEServerCallbacks {
   void onConnect(BLEServer *pSrv) override {
     bleClientConnected = true;
+    disconnectedSinceMs = 0;
     Serial.println("[BLE] Central da ket noi (ble_mqtt_bridge tren Pi)");
     if (pStatusChar) {
       String s = String("{\"status\":\"online\",\"device_id\":\"") + DEVICE_ID + "\"}";
       pStatusChar->setValue(s.c_str());
-      pStatusChar->notify();
+      // Chua notify tai onConnect: Central chua subscribe CCCD va MTU/GATT
+      // co the chua on dinh, de gay ATT 0x0e tren BlueZ.
     }
   }
 
@@ -190,6 +193,7 @@ class ServerCallbacks : public BLEServerCallbacks {
     bleClientConnected = false;
     needRestartAdvertising = true;
     disconnectTimeMs = millis();
+    disconnectedSinceMs = disconnectTimeMs;
     Serial.println("[BLE] Central ngat ket noi. Se bat lai advertising trong loop...");
     if (pStatusChar) {
       String s = String("{\"status\":\"offline\",\"device_id\":\"") + DEVICE_ID + "\"}";
@@ -262,6 +266,9 @@ class CommandCallbacks : public BLECharacteristicCallbacks {
 // =============================================================================
 void setupBLE() {
   BLEDevice::init(BLE_DEVICE_NAME);
+  // JSON cam bien dai khoang 160-180 byte. MTU mac dinh 23 chi cho phep
+  // payload Notify 20 byte, de gay cat JSON/ATT error tren BlueZ.
+  BLEDevice::setMTU(185);
 
   pServer = BLEDevice::createServer();
   pServer->setCallbacks(new ServerCallbacks());
@@ -296,6 +303,7 @@ void setupBLE() {
   pAdv->setScanResponse(true);
   // Gia tri hop le giup Central khong chon supervision timeout qua ngan.
   pAdv->setMinPreferred(0x06);
+  pAdv->setMaxPreferred(0x12);
 
   BLEAdvertisementData advData;
   advData.setName(BLE_DEVICE_NAME);
@@ -640,6 +648,9 @@ void setup() {
 
   // 1. KHOI CHAY BLE DAU TIEN (dam bao phat song ngay khi cap nguon)
   setupBLE();
+  // Bat dau watchdog ngay tu luc boot, ke ca khi chua tung co Central.
+  disconnectedSinceMs = millis();
+  lastAdvertisingKickMs = millis();
 
   // 2. KHOI CHAY I2C CHO CAM BIEN (SDA=21, SCL=22)
   Wire.begin(21, 22);
@@ -683,10 +694,22 @@ void loop() {
   }
 
   // Tu phuc hoi neu stack mat callback disconnect hoac advertising tu dung.
-  if (!bleClientConnected && millis() - lastAdvertisingKickMs >= 5000) {
+  // Khong goi startAdvertising qua day: viec khoi dong lai advertising ngay
+  // khi BlueZ dang bat tay co the lam Connect bi "Software caused connection
+  // abort". Callback disconnect van khoi dong lai sau 500 ms.
+  if (!bleClientConnected && millis() - lastAdvertisingKickMs >= 30000) {
     BLEDevice::startAdvertising();
     lastAdvertisingKickMs = millis();
     Serial.println("[BLE] Advertising watchdog: dam bao dang phat song.");
+  }
+
+  // Neu BLE stack khong the ket noi lai sau 60 giay, reboot ESP32 de khoi
+  // tao lai controller/GATT hoan toan. Day la lop tu phuc hoi cuoi cung.
+  if (!bleClientConnected && disconnectedSinceMs != 0 &&
+      millis() - disconnectedSinceMs >= 60000) {
+    Serial.println("[BLE] Mat ket noi 60 giay, reboot de tu phuc hoi BLE...");
+    delay(100);
+    ESP.restart();
   }
 
   // Tu dong ket noi lai MAX30102 neu bi dut doan I2C

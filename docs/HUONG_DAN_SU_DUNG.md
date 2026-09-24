@@ -196,7 +196,7 @@ cd /home/cuong/work/du_an_nhung
 **Script tự động thực hiện trọn vẹn 6 công đoạn**:
 1. Cấu hình CMake nhận diện Toolchain ARM64 và thư viện Qt6 trên Raspberry Pi.
 2. Biên dịch chéo mã nguồn C++ Qt thành file nhị phân chạy được trên Pi (`du_an_nhung`).
-3. Tự động đồng bộ toàn bộ file nhị phân, server Python, và tài nguyên qua mạng SSH (`cuongpi@192.168.137.67`).
+3. Tự động đồng bộ toàn bộ file nhị phân, server Python, và tài nguyên qua mạng SSH (`cuongpi@192.168.137.72`).
 4. Dọn dẹp và tắt an toàn các tiến trình cũ.
 5. Cấu hình MQTT Mosquitto Broker và cài đặt thư viện Python (`bleak`, `paho-mqtt`, `flask`).
 6. Khởi chạy đồng bộ hệ thống và hiển thị trực tiếp ứng dụng lên màn hình Raspberry Pi (`DISPLAY=:0`).
@@ -254,7 +254,7 @@ Người dùng có thể sử dụng bất kỳ thiết bị nào (Smartphone, i
 1. Mở trình duyệt Web (Google Chrome, Safari, Cốc Cốc,...).
 2. Nhập địa chỉ IP của Raspberry Pi vào thanh địa chỉ:
    ```
-   http://192.168.137.67:5000
+   http://192.168.137.72:5000
    ```
 3. **Các tính năng nổi bật trên Web Dashboard**:
    - **Thẻ Sinh Hiệu Live**: Tự động cập nhật không cần tải lại trang (AJAX Polling 1 giây/lần).
@@ -279,7 +279,7 @@ Người dùng có thể sử dụng bất kỳ thiết bị nào (Smartphone, i
 ## 9. HƯỚNG DẪN BẢO TRÌ, KIỂM TRA LOG VÀ XỬ LÝ SỰ CỐ (TROUBLESHOOTING)
 
 ### 9.1. Lệnh Kiểm Tra Trạng Thái & Log Hệ Thống (SSH vào Pi):
-Mở terminal trên Ubuntu hoặc phần mềm PuTTY, đăng nhập vào Raspberry Pi (`ssh cuongpi@192.168.137.67` - mật khẩu: `123456`):
+Mở terminal trên Ubuntu hoặc phần mềm PuTTY, đăng nhập vào Raspberry Pi (`ssh cuongpi@192.168.137.72` - mật khẩu: `123456`):
 
 ```bash
 # 1. Theo dõi log luồng dữ liệu Bluetooth BLE thời gian thực:

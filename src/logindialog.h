@@ -32,6 +32,8 @@ public:
     explicit LoginDialog(QWidget *parent = nullptr);
     LoginInfo loginInfo() const;
 
+    friend class ScreenshotGenerator;
+
 private slots:
     void onLoginClicked();
     void onTogglePassword();

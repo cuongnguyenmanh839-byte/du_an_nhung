@@ -1,9 +1,14 @@
 #include "mainwindow.h"
 #include "logindialog.h"
 #include <QApplication>
+#include <QFont>
 
 int main(int argc, char *argv[]) {
+    // Raspberry Pi thường dùng màn hình DPI thấp; cố định 96 DPI để tránh
+    // Qt scale phân số làm chữ và đường viền bị nhòe.
+    QApplication::setAttribute(Qt::AA_Use96Dpi, true);
     QApplication a(argc, argv);
+    a.setFont(QFont("DejaVu Sans", 10));
 
     while (true) {
         LoginDialog loginDlg;

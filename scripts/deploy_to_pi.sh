@@ -17,7 +17,7 @@ set -eo pipefail
 # Xác định đường dẫn gốc của thư mục dự án
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-PI_IP="${1:-192.168.137.67}"
+PI_IP="${1:-192.168.137.72}"
 PI_USER="${2:-cuongpi}"
 PI_PASS="${3:-123456}"          # Mật khẩu sudo trên Pi
 PI_PATH="/home/${PI_USER}/du_an_nhung_app"

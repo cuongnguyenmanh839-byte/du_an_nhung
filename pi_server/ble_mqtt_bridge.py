@@ -22,6 +22,7 @@ import asyncio
 import json
 import logging
 import signal
+import subprocess
 import sys
 import threading
 import time
@@ -41,6 +42,9 @@ CHAR_STATUS_UUID   = "d45d7e89-1234-5678-abcd-ef1234567890"  # Read+Notify
 
 BLE_SCAN_TIMEOUT   = 6.0    # Giây tìm kiếm BLE nếu scan
 BLE_RECONNECT_DELAY = 3.0   # Giây chờ trước khi reconnect
+BLE_RECOVER_AFTER_FAILURES = 8
+BLE_NOTIFY_START_TIMEOUT = 8.0
+BLE_DATA_WATCHDOG = 20.0
 
 # MQTT — Mosquitto trên Pi
 MQTT_BROKER        = "localhost"
@@ -73,6 +77,48 @@ ble_connected = False   # Trạng thái kết nối BLE hiện tại
 _loop: Optional[asyncio.AbstractEventLoop] = None
 
 
+async def recover_bluez_adapter():
+    """Power-cycle hci0 sau nhieu loi lien tiep de xoa trang thai GATT ket."""
+    log.warning("[BLE] 🔄 Nhiều lỗi liên tiếp, đang tự phục hồi adapter BlueZ...")
+    for args in (("bluetoothctl", "power", "off"),
+                 ("bluetoothctl", "power", "on")):
+        try:
+            result = await asyncio.to_thread(
+                subprocess.run, args, capture_output=True, text=True, timeout=10
+            )
+            if result.returncode != 0:
+                log.warning(f"[BLE] {' '.join(args)}: {result.stderr.strip()}")
+        except Exception as e:
+            log.warning(f"[BLE] Không reset được adapter: {e!r}")
+        await asyncio.sleep(2.0)
+    log.info("[BLE] ✅ Adapter BlueZ đã phục hồi, quét lại.")
+
+
+async def bluez_preconnect(address: str) -> bool:
+    """Nhờ bluetoothctl mở ACL trước khi Bleak lấy GATT proxy.
+
+    BlueZ 5.x trên Raspberry Pi đôi lúc abort lệnh Connect D-Bus của Bleak,
+    trong khi cùng thiết bị vẫn kết nối ổn qua bluetoothctl. Kết nối ACL là
+    dùng chung trong BlueZ nên Bleak có thể tiếp quản GATT ngay sau đó.
+    """
+    try:
+        result = await asyncio.to_thread(
+            subprocess.run,
+            ("bluetoothctl", "connect", address),
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        output = (result.stdout + " " + result.stderr).strip()
+        if result.returncode == 0 or "Connection successful" in output or "Connected: yes" in output:
+            log.info(f"[BLE] ✅ BlueZ pre-connect thành công: {address}")
+            return True
+        log.warning(f"[BLE] BlueZ pre-connect chưa thành công: {output}")
+    except Exception as e:
+        log.warning(f"[BLE] BlueZ pre-connect lỗi: {e!r}")
+    return False
+
+
 # =============================================================================
 # MQTT Callbacks
 # =============================================================================
@@ -101,13 +147,22 @@ def on_mqtt_message(client, userdata, msg):
         payload_str = msg.payload.decode("utf-8")
         log.info(f"[MQTT] ← Nhận lệnh từ Qt: topic='{msg.topic}', data={payload_str}")
 
-        if not ble_connected or ble_client is None:
-            log.warning("[MQTT] ESP32 chưa kết nối BLE, bỏ qua lệnh.")
+        # Parse JSON để validate
+        cmd_data = json.loads(payload_str)
+        cmd_name = cmd_data.get("command", "")
+
+        # Xử lý lệnh yêu cầu kết nối lại BLE từ Qt App
+        if cmd_name in ("reconnect_ble", "scan_ble", "reconnect"):
+            log.info("[MQTT] ⚡ Nhận yêu cầu KẾT NỐI LẠI BLE từ Qt!")
+            if ble_client and ble_client.is_connected and _loop and _loop.is_running():
+                asyncio.run_coroutine_threadsafe(ble_client.disconnect(), _loop)
             return
 
-        # Parse JSON để validate trước khi gửi xuống BLE
-        cmd_data = json.loads(payload_str)
-        if "command" not in cmd_data:
+        if not ble_connected or ble_client is None:
+            log.warning("[MQTT] ESP32 chưa kết nối BLE, bỏ qua lệnh điều khiển.")
+            return
+
+        if not cmd_name:
             log.warning(f"[MQTT] JSON lệnh thiếu field 'command': {payload_str}")
             return
 
@@ -236,6 +291,7 @@ async def ble_main_loop():
     """
     global ble_client, ble_connected, _loop
     _loop = asyncio.get_running_loop()
+    consecutive_failures = 0
 
     while running:
         scanner = BleakScanner()
@@ -259,46 +315,85 @@ async def ble_main_loop():
 
             if target_device is None:
                 await scanner.stop()
+                consecutive_failures += 1
                 log.warning(f"[BLE] Chưa thấy ESP32 phát sóng. Sẽ thử lại sau {BLE_RECONNECT_DELAY}s...")
+                if consecutive_failures >= BLE_RECOVER_AFTER_FAILURES:
+                    await recover_bluez_adapter()
+                    consecutive_failures = 0
                 await asyncio.sleep(BLE_RECONNECT_DELAY)
                 continue
 
             log.info(f"[BLE] ✅ Tìm thấy: {target_device.name or 'ESP32'} [{target_device.address}]. Đang mở kết nối...")
 
+            # Workaround cho BlueZ trên Pi: để Bleak bắt đầu Connect trước,
+            # rồi bluetoothctl hỗ trợ mở ACL sau 1.5 giây. Nếu pre-connect
+            # hoàn tất trước Bleak, lệnh Connect thứ hai có thể tự abort.
+            async def delayed_bluez_kick():
+                await asyncio.sleep(1.5)
+                await bluez_preconnect(target_device.address)
+
+            bluez_kick_task = asyncio.create_task(delayed_bluez_kick())
+
             async with BleakClient(target_device, timeout=15.0) as client:
+                if not bluez_kick_task.done():
+                    bluez_kick_task.cancel()
                 ble_client    = client
                 ble_connected = True
+                consecutive_failures = 0
                 log.info(f"[BLE] ✅ Kết nối BLE thành công! MTU={client.mtu_size}")
 
-                mqtt_publish_status("online")
-                # D-Bus device đã connected nên có thể dừng discovery. Cho
-                # GATT server ESP32 thời gian hoàn tất MTU/service setup trước CCCD.
+                # Pi này dùng BlueZ cũ: phải giữ discovery cho tới khi GATT đã
+                # kết nối, nếu dừng sớm D-Bus sẽ purge device object.
                 await scanner.stop()
+                # Cho GATT server ESP32 thời gian hoàn tất MTU/service setup trước CCCD.
                 await asyncio.sleep(2.0)
 
-                for attempt in range(1, 4):
-                    try:
-                        await client.start_notify(CHAR_SENSOR_UUID, on_sensor_notify)
-                        log.info(f"[BLE] ✅ Subscribe Notify thành công: SENSOR_DATA ({CHAR_SENSOR_UUID})")
-                        break
-                    except Exception as e:
-                        if attempt == 3 or not client.is_connected:
-                            raise
-                        log.warning(f"[BLE] Subscribe lần {attempt} chưa thành công: {e}. Thử lại...")
-                        await asyncio.sleep(1.5)
+                # Notify không chiếm bus GATT liên tục như read_gatt_char. Trên
+                # BlueZ cũ, D-Bus StartNotify đôi khi trả lời chậm dù dữ liệu
+                # đã tới; vì vậy theo dõi callback thực tế thay vì chờ vô hạn.
+                data_event = asyncio.Event()
+                last_data_at = time.monotonic()
 
-                try:
-                    await client.start_notify(CHAR_STATUS_UUID, on_status_notify)
-                except Exception:
-                    pass
+                def sensor_notify(sender, data):
+                    nonlocal last_data_at
+                    last_data_at = time.monotonic()
+                    data_event.set()
+                    on_sensor_notify(sender, data)
+
+                notify_task = asyncio.create_task(
+                    client.start_notify(CHAR_SENSOR_UUID, sensor_notify)
+                )
+                event_task = asyncio.create_task(data_event.wait())
+                done, _ = await asyncio.wait(
+                    {notify_task, event_task},
+                    timeout=BLE_NOTIFY_START_TIMEOUT,
+                    return_when=asyncio.FIRST_COMPLETED,
+                )
+
+                if event_task in done:
+                    log.info("[BLE] ✅ SENSOR_DATA Notify đang hoạt động.")
+                elif notify_task in done:
+                    notify_task.result()
+                    log.info("[BLE] ✅ Subscribe SENSOR_DATA Notify thành công.")
+                else:
+                    raise TimeoutError("Không khởi động được SENSOR_DATA Notify")
+
+                # Chỉ báo online sau khi kênh Notify thực sự sẵn sàng.
+                mqtt_publish_status("online")
+
+                event_task.cancel()
+                # Luôn thu exception muộn từ D-Bus để không sinh warning.
+                if not notify_task.done():
+                    notify_task.add_done_callback(
+                        lambda task: task.exception() if not task.cancelled() else None
+                    )
 
                 while running and client.is_connected:
-                    await asyncio.sleep(0.5)
-
-                try:
-                    await client.stop_notify(CHAR_SENSOR_UUID)
-                except Exception:
-                    pass
+                    await asyncio.sleep(1.0)
+                    if time.monotonic() - last_data_at > BLE_DATA_WATCHDOG:
+                        raise TimeoutError(
+                            f"Không có SENSOR_DATA trong {BLE_DATA_WATCHDOG:.0f}s"
+                        )
 
             ble_client    = None
             ble_connected = False
@@ -307,23 +402,33 @@ async def ble_main_loop():
             await asyncio.sleep(BLE_RECONNECT_DELAY)
 
         except BleakError as e:
+            consecutive_failures += 1
             ble_client    = None
             ble_connected = False
             log.error(f"[BLE] Lỗi BLE: {e}")
+            mqtt_publish_status("offline")
             try:
                 await scanner.stop()
             except Exception:
                 pass
+            if consecutive_failures >= BLE_RECOVER_AFTER_FAILURES:
+                await recover_bluez_adapter()
+                consecutive_failures = 0
             await asyncio.sleep(2.0)
 
         except Exception as e:
+            consecutive_failures += 1
             ble_client    = None
             ble_connected = False
-            log.error(f"[BLE] Lỗi không xác định: {e}")
+            log.error(f"[BLE] Lỗi không xác định: {type(e).__name__}: {e!r}")
+            mqtt_publish_status("offline")
             try:
                 await scanner.stop()
             except Exception:
                 pass
+            if consecutive_failures >= BLE_RECOVER_AFTER_FAILURES:
+                await recover_bluez_adapter()
+                consecutive_failures = 0
             await asyncio.sleep(2.0)
 
 

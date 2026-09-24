@@ -33,6 +33,8 @@ class DeviceManagerDialog : public QDialog
 public:
     explicit DeviceManagerDialog(UserRole role, QWidget *parent = nullptr);
 
+    friend class ScreenshotGenerator;
+
 private slots:
     void onAddDeviceClicked();
     void onEditDeviceClicked();

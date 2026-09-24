@@ -18,6 +18,8 @@ class StatisticsDialog : public QDialog
 public:
     explicit StatisticsDialog(const QJsonArray &recentData, QWidget *parent = nullptr);
 
+    friend class ScreenshotGenerator;
+
 private slots:
     void onFilterChanged();
     void onRefreshClicked();

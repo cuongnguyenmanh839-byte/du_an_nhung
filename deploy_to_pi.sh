@@ -17,7 +17,7 @@ set -eo pipefail
 # Xác định đường dẫn gốc của thư mục dự án
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-PI_IP="${1:-192.168.137.67}"
+PI_IP="${1:-192.168.137.72}"
 PI_USER="${2:-cuongpi}"
 PI_PASS="${3:-123456}"          # Mật khẩu sudo trên Pi
 PI_PATH="/home/${PI_USER}/du_an_nhung_app"
@@ -49,7 +49,7 @@ cmake "$PROJECT_DIR" \
 
 echo ""
 echo "[2/6] 🔨 Biên dịch ứng dụng Qt ARM64 (sử dụng ${JOBS} luồng)..."
-make -j"$JOBS"
+make du_an_nhung -j"$JOBS"
 
 if [ ! -f "${BUILD_DIR}/du_an_nhung" ]; then
     echo "❌ Không tìm thấy file thực thi '${BUILD_DIR}/du_an_nhung' sau khi biên dịch!"

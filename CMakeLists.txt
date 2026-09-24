@@ -72,3 +72,36 @@ target_link_libraries(du_an_nhung PRIVATE
 
 install(TARGETS du_an_nhung DESTINATION bin)
 
+# ── Tool chụp ảnh tự động màn hình báo cáo ──
+set(TOOL_SOURCES
+    tools/screenshot_generator.cpp
+    src/mainwindow.cpp
+    src/mainwindow.h
+    src/mainwindow.ui
+    src/logindialog.cpp
+    src/logindialog.h
+    src/usermanagerdialog.cpp
+    src/usermanagerdialog.h
+    src/devicemanagerdialog.cpp
+    src/devicemanagerdialog.h
+    src/statisticsdialog.cpp
+    src/statisticsdialog.h
+    src/realtimechartwidget.cpp
+    src/realtimechartwidget.h
+    src/mqttclient.cpp
+    src/mqttclient.h
+    src/sensordb.cpp
+    src/sensordb.h
+    src/userstore.cpp
+    src/userstore.h
+    src/resources.qrc
+)
+
+add_executable(generate_screenshots ${TOOL_SOURCES})
+target_include_directories(generate_screenshots PRIVATE src)
+target_link_libraries(generate_screenshots PRIVATE
+    Qt${QT_VERSION_MAJOR}::Widgets
+    Qt${QT_VERSION_MAJOR}::Network
+    Qt${QT_VERSION_MAJOR}::Sql
+)
+
